@@ -5,10 +5,18 @@ import {
 import { importTransactions } from './csv.js';
 import { detectSubscriptions, normalizeMerchant, monthlyEquivalent, daysUntil, addInterval } from './detect.js';
 import { subscriptionsToICS, downloadICS } from './ics.js';
+import {
+  DEFAULT_CONNECTOR_URL, liveStatus, liveConnect, liveConfirm, liveRefresh,
+  liveEvents, ackLiveEvents, liveDisconnect, setLiveToken
+} from './live.js';
 
 let state = emptyState();
 let suspects = [];
 let toastTimer = null;
+let liveStatusData = null;
+let liveEventsData = [];
+let livePollTimer = null;
+let liveBusy = false;
 
 const $ = (id) => document.getElementById(id);
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -19,11 +27,11 @@ function currency() {
   return state.settings.currency || 'GBP';
 }
 
-function money(value) {
+function money(value, code = currency()) {
   try {
-    return new Intl.NumberFormat('en-GB', { style: 'currency', currency: currency() }).format(Number(value) || 0);
+    return new Intl.NumberFormat('en-GB', { style: 'currency', currency: code }).format(Number(value) || 0);
   } catch {
-    return `${currency()} ${Number(value || 0).toFixed(2)}`;
+    return `${code} ${Number(value || 0).toFixed(2)}`;
   }
 }
 
@@ -196,6 +204,236 @@ function renderPrivacy() {
     : 'This browser does not support notifications.';
 }
 
+function connectorBase() {
+  return String(state.settings.connectorUrl || DEFAULT_CONNECTOR_URL).trim().replace(/\/+$/, '');
+}
+
+function liveStatusText(status) {
+  if (!status.configured.credentials) {
+    return 'The connector is running, but TrueLayer credentials are missing. Set them in the connector environment.';
+  }
+  if (!status.connection) return 'Ready to connect. Sandbox uses mock banks; production may charge provider fees.';
+  if (status.connection.status === 'authorized') return 'Bank link authorised. Fetch recent charges whenever you want.';
+  if (status.connection.status === 'failed') return 'The connection failed. Check the TrueLayer page or start again.';
+  if (status.connection.status === 'authorizing') return 'Bank authorisation is in progress.';
+  return 'Open the TrueLayer page to finish bank selection and consent.';
+}
+
+function renderLive() {
+  const status = liveStatusData;
+  const canUse = Boolean(status?.configured?.credentials);
+  const authorised = status?.connection?.status === 'authorized';
+  const mode = $('live-mode');
+  const message = $('live-message');
+  const stateBox = $('live-state');
+  const eventsBox = $('live-events');
+
+  if (document.activeElement !== $('live-endpoint')) $('live-endpoint').value = connectorBase();
+  mode.textContent = status ? `${status.mode} mode · local` : '—';
+
+  $('btn-live-connect').disabled = !canUse || Boolean(status?.connection);
+  $('btn-live-refresh').disabled = !authorised;
+  $('btn-live-import').disabled = !status?.queuedEvents;
+  $('btn-live-disconnect').disabled = !status?.connection;
+  $('live-count').textContent = `${status?.queuedEvents || 0} queued`;
+
+  if (!status) {
+    message.textContent = 'Local connector is not reachable. Start it with “npm run connector” from the project folder.';
+    stateBox.innerHTML = '<span class="pill plain">connector offline</span>';
+    eventsBox.innerHTML = '<p class="empty">Live charges are unavailable while the local connector is off.</p>';
+    return;
+  }
+
+  let detail = liveStatusText(status);
+  if (status.lastError) detail += ` Last issue: ${status.lastError}`;
+  message.textContent = detail;
+
+  const pills = [
+    `<span class="pill ${authorised ? '' : 'plain'}">${esc(status.connection?.status || 'not connected')}</span>`,
+    `<span class="pill plain">${status.accounts} linked account${status.accounts === 1 ? '' : 's'}</span>`,
+    `<span class="pill plain">${status.queuedEvents} charge${status.queuedEvents === 1 ? '' : 's'} waiting</span>`
+  ];
+  if (status.connection?.hostedPageUri) {
+    pills.push(`<a class="mini-btn" href="${esc(status.connection.hostedPageUri)}" target="_blank" rel="noopener noreferrer">Open TrueLayer page</a>`);
+  }
+  if (status.lastSync) pills.push(`<span class="pill plain">synced ${esc(status.lastSync.slice(0, 16).replace('T', ' '))}</span>`);
+  stateBox.innerHTML = pills.join('');
+
+  if (!liveEventsData.length) {
+    eventsBox.innerHTML = '<p class="empty">No live charges have been fetched yet. The public demo stays CSV-only.</p>';
+    return;
+  }
+  eventsBox.innerHTML = liveEventsData.map((tx) => `
+    <div class="list-item event-row">
+      <div class="item-main">
+        <div class="item-title">${esc(tx.description)}</div>
+        <div class="item-meta">${esc(tx.date)} · ${esc(tx.transactionType || 'live')}</div>
+      </div>
+      <span class="item-amount">${money(tx.amount, tx.currency)}</span>
+    </div>`).join('');
+}
+
+function stopLivePolling() {
+  if (livePollTimer) clearInterval(livePollTimer);
+  livePollTimer = null;
+}
+
+function startLivePolling() {
+  stopLivePolling();
+  refreshLiveStatus(true);
+  livePollTimer = setInterval(() => {
+    if (!$('view-uk').classList.contains('hidden')) refreshLiveStatus(true);
+  }, 15000);
+}
+
+async function refreshLiveStatus(silent = false) {
+  if (liveBusy) return liveStatusData;
+  liveBusy = true;
+  try {
+    const status = await liveStatus(connectorBase());
+    setLiveToken(status.token);
+    liveStatusData = status;
+    try {
+      const events = await liveEvents(connectorBase(), 5);
+      liveEventsData = events.events || [];
+    } catch {
+      liveEventsData = [];
+    }
+    renderLive();
+    return status;
+  } catch (error) {
+    liveStatusData = null;
+    liveEventsData = [];
+    renderLive();
+    if (!silent) toast(error.message);
+    return null;
+  } finally {
+    liveBusy = false;
+  }
+}
+
+async function connectLive() {
+  const name = $('live-name').value.trim();
+  const email = $('live-email').value.trim();
+  if (!name || !email) {
+    toast('Add your name and email first — TrueLayer needs them for the consent screen.');
+    return;
+  }
+  if (liveBusy) return;
+  liveBusy = true;
+  try {
+    const result = await liveConnect(connectorBase(), { name, email });
+    if (result.authorizationUrl) {
+      window.open(result.authorizationUrl, '_blank', 'noopener,noreferrer');
+      toast('TrueLayer page opened. Finish the bank consent there, then return here.');
+    } else {
+      toast('Connection created. Finish the consent in TrueLayer, then return here.');
+    }
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    liveBusy = false;
+    await refreshLiveStatus(true);
+  }
+}
+
+async function refreshLiveCharges() {
+  if (liveBusy) return;
+  liveBusy = true;
+  try {
+    const result = await liveRefresh(connectorBase());
+    toast(`Requested ${result.requests} read-only transaction request${result.requests === 1 ? '' : 's'}. Check back shortly.`);
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    liveBusy = false;
+    await refreshLiveStatus(true);
+  }
+}
+
+function mergeLiveEvents(events) {
+  const seen = new Set(state.transactions.map((tx) =>
+    tx.externalId ? `live:${tx.externalId}` : `${tx.date}|${tx.description}|${tx.amount}`
+  ));
+  let added = 0;
+  let alerts = 0;
+
+  for (const event of events) {
+    const key = event.externalId ? `live:${event.externalId}` : `${event.date}|${event.description}|${event.amount}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    state.transactions.push({
+      ...event,
+      id: event.id || (globalThis.crypto?.randomUUID?.() || `tx-${Date.now()}-${added}`),
+      importedAt: new Date().toISOString()
+    });
+    added += 1;
+
+    const matched = state.subscriptions.some((sub) =>
+      sub.status === 'active' &&
+      normalizeMerchant(sub.name) === normalizeMerchant(event.description) &&
+      Math.abs(Number(sub.amount) - Number(event.amount)) <= Math.max(1, Number(sub.amount) * 0.1)
+    );
+    if (matched) {
+      alerts += 1;
+      notify(`${event.description} charged`, `${money(event.amount, event.currency)} on ${event.date}. Matched to a confirmed subscription.`);
+    }
+  }
+  return { added, alerts };
+}
+
+async function importLiveCharges() {
+  try {
+    const result = await liveEvents(connectorBase(), 200);
+    if (!result.events?.length) {
+      toast('No live charges are waiting yet.');
+      return;
+    }
+    const merged = mergeLiveEvents(result.events);
+    if (merged.added) await persist();
+    await ackLiveEvents(connectorBase(), result.events.map((event) => event.id));
+    await refreshLiveStatus(true);
+    toast(`Imported ${merged.added} live charge${merged.added === 1 ? '' : 's'}${merged.alerts ? ` · ${merged.alerts} matched alert${merged.alerts === 1 ? '' : 's'}` : ''}.`);
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function disconnectLive() {
+  if (!confirm('Disconnect this local connector state? This does not revoke consent at your bank — do that in your bank app.')) return;
+  try {
+    await liveDisconnect(connectorBase());
+    await refreshLiveStatus(true);
+    toast('Local bank-link state cleared. Revoke bank consent separately if needed.');
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function finishLiveReturn() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('subradar_return') !== '1' && !params.has('connection_id')) return;
+  const connectionId = params.get('connection_id') || '';
+  const error = params.get('error') || '';
+
+  if (connectionId || error) {
+    try {
+      await liveConfirm(connectorBase(), connectionId, error);
+      toast(error ? 'The bank consent was not completed.' : 'Bank connection confirmed locally.');
+    } catch (confirmError) {
+      toast(confirmError.message);
+    }
+  }
+
+  const cleaned = new URL(location.href);
+  cleaned.searchParams.delete('subradar_return');
+  cleaned.searchParams.delete('connection_id');
+  cleaned.searchParams.delete('error');
+  history.replaceState({}, '', cleaned);
+  switchTab('uk');
+  await refreshLiveStatus(true);
+}
+
 function renderAll() {
   recompute();
   renderKpis();
@@ -204,12 +442,15 @@ function renderAll() {
   renderSubscriptions();
   renderTransactions();
   renderPrivacy();
+  renderLive();
   $('demo-banner').classList.toggle('hidden', !state.settings.demo);
 }
 
 function switchTab(name) {
   document.querySelectorAll('.view').forEach((view) => view.classList.toggle('hidden', view.id !== `view-${name}`));
   document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === name));
+  if (name === 'uk') startLivePolling();
+  else stopLivePolling();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -382,8 +623,10 @@ async function initialise() {
     return;
   }
   state = loadState() || emptyState();
+  $('live-endpoint').value = connectorBase();
   recompute();
   renderAll();
+  finishLiveReturn();
 
   if ('serviceWorker' in navigator && /^(https:|http:)$/.test(location.protocol)) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -482,6 +725,19 @@ $('btn-import').addEventListener('click', () => $('csv-file').click());
 $('csv-file').addEventListener('change', (event) => {
   handleCsv(event.target.files?.[0]);
   event.target.value = '';
+});
+
+$('btn-live').addEventListener('click', () => switchTab('uk'));
+$('btn-live-check').addEventListener('click', () => refreshLiveStatus(false));
+$('btn-live-connect').addEventListener('click', connectLive);
+$('btn-live-refresh').addEventListener('click', refreshLiveCharges);
+$('btn-live-import').addEventListener('click', importLiveCharges);
+$('btn-live-disconnect').addEventListener('click', disconnectLive);
+$('live-endpoint').addEventListener('change', async (event) => {
+  state.settings.connectorUrl = event.target.value.trim();
+  setLiveToken(null);
+  await persist();
+  await refreshLiveStatus(true);
 });
 
 function exportCalendar() {

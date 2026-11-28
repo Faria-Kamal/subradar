@@ -11,7 +11,8 @@ export function emptyState() {
     settings: {
       currency: 'GBP',
       demo: false,
-      notifications: false
+      notifications: false,
+      connectorUrl: ''
     }
   };
 }
@@ -37,7 +38,12 @@ export function loadState() {
   if (isLocked()) return null;
   const envelope = readEnvelope();
   if (!envelope?.version) return null;
-  return { ...emptyState(), ...envelope };
+  const base = emptyState();
+  return {
+    ...base,
+    ...envelope,
+    settings: { ...base.settings, ...(envelope.settings || {}) }
+  };
 }
 
 export function saveState(state) {
@@ -137,5 +143,10 @@ export function parseImportedJSON(text) {
   if (!parsed || !Array.isArray(parsed.subscriptions) || !Array.isArray(parsed.transactions)) {
     throw new Error('This does not look like a SubRadar export.');
   }
-  return { ...emptyState(), ...parsed };
+  const base = emptyState();
+  return {
+    ...base,
+    ...parsed,
+    settings: { ...base.settings, ...(parsed.settings || {}) }
+  };
 }

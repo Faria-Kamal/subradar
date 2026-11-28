@@ -1,8 +1,10 @@
 # SubRadar
 
-**A private subscription radar.** It finds recurring charges in a bank CSV, flags the ones you forgot, predicts the next renewal, and exports calendar reminders.
+**A private subscription radar.** It finds recurring charges in a bank CSV or an optional local UK bank link, flags the ones you forgot, predicts the next renewal, and exports calendar reminders.
 
-It is a **local-first installable web app (PWA)**. There is no backend, no account, no bank login and no paid API. Your financial data never leaves the device it is opened on.
+The core app is a **local-first installable web app (PWA)**. There is no backend, no account and no paid API. CSV data never leaves the device it is opened on.
+
+An **optional local UK connector** can fetch recent debits through TrueLayer without a CSV file. It runs only on your machine, requests read-only account and transaction scopes, and is off by default. See [CONNECTOR.md](./CONNECTOR.md).
 
 > This is built for one person (me). It is a radar, not an accountant, and it never moves money or cancels anything.
 
@@ -13,6 +15,7 @@ It is a **local-first installable web app (PWA)**. There is no backend, no accou
 ## What it actually does
 
 - Imports a bank statement exported as **CSV** (comma, semicolon, tab or pipe separated).
+- Optionally fetches recent UK debits through a **local read-only TrueLayer connector** — no manual file needed.
 - Parses `Date`, `Description` and `Amount` (or a separate `Debit` column), including `£`, `₹`, `Tk` and `$` formatting.
 - Groups charges by **normalised merchant + amount**, then detects weekly, monthly, quarterly and yearly cadence.
 - Spots **trial conversions** — a tiny first charge followed by the real price.
@@ -27,8 +30,9 @@ It is a **local-first installable web app (PWA)**. There is no backend, no accou
 
 | Not included | Why |
 | --- | --- |
-| No bank connection or credentials | Removes token theft, payment permission and regulatory risk. |
-| No server or database | Nothing to breach, nothing to pay for. |
+| No bank connection in CSV mode | Removes token theft, payment permission and regulatory risk. |
+| No cloud server or database | CSV data stays local; nothing central to breach or pay for. |
+| Optional local UK link | Read-only scopes only; credentials stay in your connector environment. |
 | No auto-cancellation | No accidental cancellation, no terms-of-service problems. |
 | No analytics or third-party scripts | No silent data leak. |
 | No guarantee of completeness | It only knows what you import. The UI says so. |
@@ -51,13 +55,16 @@ Then click **Try demo** to load clearly fictional data and see the whole flow.
 
 Open `data/sample-statement.csv` to test an import manually.
 
+For the optional UK live link, follow [CONNECTOR.md](./CONNECTOR.md). The connector runs separately on `127.0.0.1:5174` and is never used by the public demo.
+
 ## Test the detection engine
 
 ```powershell
 npm test
+npm run test:webhook
 ```
 
-11 tests cover normalisation, date/amount parsing, cadence detection, trial detection, dismissal, month-end clamping, calendar generation and CSV import.
+13 tests cover normalisation, date/amount parsing, cadence detection, trial detection, dismissal, month-end clamping, calendar generation, CSV import and signed TrueLayer-style webhooks. `test:webhook` uses a throwaway key and fictional data — no bank credentials required.
 
 ## Install it on your phone
 
@@ -84,11 +91,11 @@ To deploy a fork of your own, create a public repo, push this folder to `main`, 
 | Risk | Control in this build |
 | --- | --- |
 | Money lost through the app | No payment scope, no credentials, no cancellation. Impossible by design. |
-| Stolen bank data | No bank data is fetched. Only what you import is stored, locally. |
+| Stolen bank data | CSV mode fetches nothing. The optional live link uses read-only scopes and local storage. |
 | Device data read by others | Optional passphrase lock with AES-GCM; no notification previews of amounts. |
 | Phishing via fake cancel links | Only official merchant domains are stored; no generated cancel links. |
 | Missed charges from over-reliance | Confidence scores, "advisory" copy, and a reminder to check your statement. |
-| Vendor cost | Zero. No paid API, no hosting fee, no app-store fee. |
+| Vendor cost | Core app is zero. Sandbox is free; production TrueLayer/provider fees may apply if you enable the live link. |
 | Regulatory exposure | Personal use only; no account aggregation service offered to others. |
 
 ---
@@ -98,7 +105,7 @@ To deploy a fork of your own, create a public repo, push this folder to `main`, 
 - PDF statement parsing with an on-device parser.
 - Better merchant aliases learned from user confirmations.
 - A "yearly cost" forecast chart from confirmed subscriptions.
-- Optional read-only UK Open Banking connector — only if this ever stops being personal-use.
+- A local scheduler that creates read-only transaction requests, if manual refresh becomes limiting.
 
 ## Design notes
 

@@ -15,10 +15,12 @@ It takes a bank statement exported as CSV, groups repeated charges by merchant a
 
 The constraint I set was that it must cost nothing and must not make me nervous about my bank data:
 
-- no server, no database, no account
-- no bank login, no card details, no payment permissions
+- the core app has no server, database or account
+- no bank login, card details or payment permissions in that core flow
 - no automatic cancellation — I stay in control
 - everything stays in the browser, with an optional encrypted lock
+
+I later added an opt-in local connector for UK bank links. It uses read-only account and transaction scopes, never sees bank credentials, and queues charges locally for review. The hosted demo stays CSV-only.
 
 It is a radar, not an accountant. It only knows what I import, and the interface says so. That limitation shaped the design more than any feature did.
 
@@ -35,7 +37,7 @@ If you have ever found a charge you couldn't place, you'll know why this was wor
 
 I forgot a subscription. Then I found another one. Then I stopped trusting my own memory and built SubRadar instead.
 
-It reads a bank CSV, spots recurring charges — including trials that became paid plans — predicts the next renewal, and exports calendar reminders. No server, no bank login, no cloud, no cost. Everything stays in the browser.
+It reads a bank CSV, spots recurring charges — including trials that became paid plans — predicts the next renewal, and exports calendar reminders. The core app has no server, no bank login and no cloud. There's also an opt-in local UK connector with read-only scopes for when a CSV isn't enough.
 
 It's a useful little tool rather than a grand product, and it taught me a lot about designing for trust when the data is money.
 
