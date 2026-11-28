@@ -1,4 +1,4 @@
-const CACHE = 'subradar-v5';
+const CACHE = 'subradar-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ASSETS = [
   './assets/js/app.js',
   './assets/js/store.js',
   './assets/js/alerts.js',
+  './assets/js/demo.js',
   './assets/js/detect.js',
   './assets/js/aliases.js',
   './assets/js/live.js',

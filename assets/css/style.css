@@ -169,6 +169,7 @@ input[type="text"], input[type="email"], input[type="url"] {
   background: #fff;
 }
 .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 18px; }
+.demo-start { margin-top: 18px; }
 .advanced { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
 .advanced summary { cursor: pointer; color: var(--muted); font-size: 0.8rem; }
 .advanced[open] summary { margin-bottom: 10px; }

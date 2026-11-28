@@ -1,5 +1,6 @@
 import { emptyState, loadState, saveState, wipe } from './store.js';
 import { deriveAlerts, debitAlert, selectNewAlerts, formatAmount } from './alerts.js';
+import { demoTransactions, demoDebitAlert, nextDemoPayment } from './demo.js';
 import {
   DEFAULT_CONNECTOR_URL, liveStatus, liveConnect, liveConfirm, liveRefresh,
   liveEvents, ackLiveEvents, liveDisconnect, setLiveToken, getLiveToken
@@ -55,6 +56,9 @@ function renderStatus() {
   const setup = $('setup');
   const actions = $('connected-actions');
   const note = $('setup-note');
+  const demoStart = $('demo-start');
+  const demoActions = $('demo-actions');
+  const advanced = $('advanced');
   const pills = [];
   let title = '';
   let message = '';
@@ -62,21 +66,41 @@ function renderStatus() {
   setup.classList.add('hidden');
   actions.classList.add('hidden');
   note.classList.add('hidden');
+  demoStart.classList.add('hidden');
+  demoActions.classList.add('hidden');
 
-  if (!status) {
+  $('local-notice').classList.toggle('hidden', !state.settings.demo);
+  advanced.classList.toggle('hidden', !isLocal() || state.settings.demo);
+  $('hero-eyebrow').textContent = state.settings.demo ? 'Demo' : 'Lloyds';
+  $('charges-title').textContent = state.settings.demo ? 'Latest demo payments' : 'Latest Lloyds payments';
+
+  if (state.settings.demo) {
+    title = 'Demo mode is on';
+    message = 'Every charge here is fictional. Press “Add a new payment” to watch a new alert swing in.';
+    demoActions.classList.remove('hidden');
+    pills.push('demo', 'fictional payments', `${state.transactions.length} charges`);
+  } else if (!isLocal()) {
+    title = 'See how SubRadar works';
+    message = 'This public page loads fictional payments. A live read-only bank link runs locally and needs an approved TrueLayer business account.';
+    demoStart.classList.remove('hidden');
+    pills.push('public preview');
+  } else if (!status) {
     title = 'The bank link is not running';
-    message = 'Start the small local connector once, then come back to this page.';
+    message = 'Start the small local connector once, or try the demo with fictional payments.';
+    demoStart.classList.remove('hidden');
     note.classList.remove('hidden');
     pills.push('link offline');
   } else if (!status.configured?.credentials) {
     title = 'One-time setup needed';
-    message = 'Add your TrueLayer credentials on your computer, then connect Lloyds here.';
+    message = 'Live bank access needs approved TrueLayer credentials on your computer. The demo needs no setup.';
+    demoStart.classList.remove('hidden');
     note.classList.remove('hidden');
     pills.push('setup needed');
   } else if (status.connection?.status !== 'authorized') {
     title = 'Connect Lloyds once';
-    message = 'You sign in on Lloyds’ own secure page. SubRadar never sees your password, card details or account number.';
+    message = 'For approved TrueLayer accounts. You sign in on Lloyds’ own secure page. SubRadar never sees your password, card details or account number.';
     setup.classList.remove('hidden');
+    demoStart.classList.remove('hidden');
     pills.push('not connected');
   } else {
     title = 'Lloyds is connected';
@@ -88,7 +112,7 @@ function renderStatus() {
     if (status.queuedEvents) pills.push(`${status.queuedEvents} waiting`);
   }
 
-  if (status?.lastError) message += ` Last issue: ${status.lastError}`;
+  if (!state.settings.demo && status?.lastError) message += ` Last issue: ${status.lastError}`;
 
   $('status-title').textContent = title;
   $('status-message').textContent = message;
@@ -99,7 +123,9 @@ function renderAlerts() {
   const box = $('alerts-list');
   const items = state.alerts.slice(0, 12);
   if (!items.length) {
-    box.innerHTML = '<p class="empty">No alerts yet. Connect Lloyds and your payments will show up here.</p>';
+    box.innerHTML = state.settings.demo
+      ? '<p class="empty">No alerts yet. Press “Add a new payment” to see one.</p>'
+      : '<p class="empty">No alerts yet. Connect Lloyds or load the demo, and your payments will show up here.</p>';
     return;
   }
   box.innerHTML = items.map((alert) => `
@@ -114,11 +140,17 @@ function renderAlerts() {
 
 function renderCharges() {
   const box = $('charges-list');
-  $('charge-count').textContent = `${state.transactions.length} stored on this device`;
+  $('charge-count').textContent = state.settings.demo
+    ? `${state.transactions.length} fictional payments`
+    : `${state.transactions.length} stored on this device`;
+
   if (!state.transactions.length) {
-    box.innerHTML = '<p class="empty">No payments stored yet. Once Lloyds is connected, outgoing payments appear here.</p>';
+    box.innerHTML = state.settings.demo
+      ? '<p class="empty">No payments yet. Press “Add a new payment” to create one.</p>'
+      : '<p class="empty">No payments stored yet. Connect Lloyds or load the demo, and outgoing payments appear here.</p>';
     return;
   }
+
   const rows = [...state.transactions]
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
     .slice(0, 12);
@@ -126,7 +158,7 @@ function renderCharges() {
     <div class="charge-row">
       <div class="row-main">
         <div class="row-title">${esc(tx.description || 'Payment')}</div>
-        <div class="row-meta">${esc(tx.date)} · read-only</div>
+        <div class="row-meta">${esc(tx.date)} · ${state.settings.demo ? 'fictional' : 'read-only'}</div>
       </div>
       <span class="row-amount">${esc(formatAmount(tx.amount, tx.currency))}</span>
     </div>`).join('');
@@ -282,6 +314,53 @@ function checkAlerts() {
   registerAlerts(deriveAlerts(state.transactions));
 }
 
+function loadDemo(announce = true) {
+  if (!state.settings.demo && state.transactions.length &&
+      !confirm('Replace the payments on this device with fictional demo payments?')) {
+    return;
+  }
+
+  setLiveToken(null);
+  status = null;
+  monkeyQueue = [];
+  hideMonkey();
+
+  const settings = { ...state.settings, demo: true };
+  state = { ...emptyState(), settings };
+  const transactions = demoTransactions();
+  state.transactions = transactions;
+
+  const coffee = transactions.find((tx) => tx.id === 'demo-corner-coffee');
+  registerAlerts([...deriveAlerts(transactions), ...(coffee ? [demoDebitAlert(coffee)] : [])]);
+  render();
+
+  if (announce) toast('Demo loaded with fictional payments. Press “Add a new payment” to see a new alert.');
+}
+
+function addDemoPayment() {
+  const payment = nextDemoPayment(state.transactions.length);
+  state.transactions.push(payment);
+  registerAlerts([demoDebitAlert(payment)]);
+  toast(`${payment.description} added. Watch the monkey.`);
+}
+
+async function clearDemo() {
+  if (!isLocal()) {
+    loadDemo(true);
+    return;
+  }
+  if (!confirm('Remove the demo payments and alerts from this device?')) return;
+  wipe();
+  state = emptyState();
+  status = null;
+  setLiveToken(null);
+  monkeyQueue = [];
+  hideMonkey();
+  render();
+  await refreshStatus(true);
+  toast('Demo cleared. Press “See demo alerts” to bring it back.');
+}
+
 async function doPullEvents(initial = false) {
   if (!getLiveToken()) return;
   const result = await liveEvents(connectorBase(), 200);
@@ -299,6 +378,7 @@ async function pullEvents(initial = false) {
 
 async function sync(manual = false) {
   return withLock(async () => {
+    if (state.settings.demo) return;
     const current = await refreshStatus(true);
     if (!current) {
       if (manual) toast('The local bank link is not running. See CONNECTOR.md.');
@@ -320,6 +400,7 @@ async function sync(manual = false) {
 }
 
 async function connect() {
+  if (state.settings.demo) return;
   const name = $('live-name').value.trim();
   const email = $('live-email').value.trim();
   if (!name || !email) {
@@ -356,6 +437,7 @@ async function disconnect() {
 }
 
 async function finishReturn() {
+  if (state.settings.demo) return;
   const params = new URLSearchParams(location.search);
   if (params.get('subradar_return') !== '1' && !params.has('connection_id')) return;
   const connectionId = params.get('connection_id') || '';
@@ -388,7 +470,7 @@ async function enableNotifications() {
   saveState(state);
   renderNotifyButton();
   toast(permission === 'granted'
-    ? 'Alerts are on. You will get a phone notification and a little visitor when something happens.'
+    ? 'Alerts are on. You will get a notification and a little visitor when something happens.'
     : 'Permission not granted. You still get the alerts on this page.');
 }
 
@@ -396,11 +478,16 @@ $('btn-notify').addEventListener('click', enableNotifications);
 $('btn-live-connect').addEventListener('click', connect);
 $('btn-live-refresh').addEventListener('click', () => sync(true));
 $('btn-live-disconnect').addEventListener('click', disconnect);
+$('btn-demo').addEventListener('click', () => loadDemo(true));
+$('btn-demo-payment').addEventListener('click', addDemoPayment);
+$('btn-demo-exit').addEventListener('click', clearDemo);
 $('btn-test').addEventListener('click', () => queueMonkey({
   label: 'Test alert',
   emoji: '🔔',
   title: 'This is how an alert looks',
-  body: 'Real ones come from your Lloyds payments.'
+  body: state.settings.demo
+    ? 'Fictional demo alert. Real ones come from payments.'
+    : 'Real ones come from your Lloyds payments.'
 }));
 $('monkey-close').addEventListener('click', hideMonkey);
 $('live-endpoint').addEventListener('change', (event) => {
@@ -417,18 +504,17 @@ async function initialise() {
   }
   render();
 
-  if (!isLocal()) {
-    $('app-main').classList.add('hidden');
-    $('local-notice').classList.remove('hidden');
-    $('btn-notify').classList.add('hidden');
-    return;
-  }
-
   if ('serviceWorker' in navigator && /^(https:|http:)$/.test(location.protocol)) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
   $('live-endpoint').value = connectorBase();
+
+  if (!isLocal() || state.settings.demo) {
+    loadDemo(false);
+    return;
+  }
+
   await finishReturn();
 
   const current = await refreshStatus(true);
@@ -441,16 +527,17 @@ async function initialise() {
   }
 
   setInterval(() => {
+    if (state.settings.demo) return;
     checkAlerts();
     pullEvents(false).catch(() => {});
   }, 30 * 1000);
 
   setInterval(() => {
-    if (status?.connection?.status === 'authorized') sync(false).catch(() => {});
+    if (!state.settings.demo && status?.connection?.status === 'authorized') sync(false).catch(() => {});
   }, 30 * 60 * 1000);
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
+    if (document.hidden || state.settings.demo) return;
     checkAlerts();
     pullEvents(false).catch(() => {});
   });

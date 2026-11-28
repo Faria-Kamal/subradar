@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#2f3b33">
-  <meta name="description" content="SubRadar connects to Lloyds once, reads your recent outgoing payments and sends simple alerts. Read-only, local, no bank password here.">
-  <title>SubRadar — Lloyds alerts, simply</title>
+  <meta name="description" content="A one-screen, read-only payment alert demo with fictional charges. Live bank access needs an approved TrueLayer business account.">
+  <title>SubRadar — read-only payment alerts</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icons/icon-192.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,13 +32,12 @@
     </div>
 
     <div id="local-notice" class="notice hidden">
-      <strong>This app runs on your own computer.</strong> It needs the small local bank link, so open it from
-      <code>http://localhost:5173</code>. There is no hosted demo anymore.
+      <strong>Demo mode.</strong> These are fictional payments. A live read-only bank link runs from your own computer and needs an approved TrueLayer business account.
     </div>
 
     <main id="app-main">
       <section class="card hero" aria-labelledby="status-title">
-        <p class="eyebrow">Lloyds</p>
+        <p class="eyebrow" id="hero-eyebrow">Lloyds</p>
         <h1 id="status-title">Getting things ready…</h1>
         <p id="status-message" class="lede">Checking your bank link.</p>
         <div id="status-pills" class="pills"></div>
@@ -53,7 +52,7 @@
             </label>
           </div>
           <button class="btn primary" id="btn-live-connect" type="button">Connect Lloyds</button>
-          <p class="fine">You sign in on Lloyds’ own secure page. SubRadar never sees your password or card details.</p>
+          <p class="fine">For approved TrueLayer accounts only. You sign in on Lloyds’ own secure page; SubRadar never sees your password or card details. For a personal project, use the demo.</p>
         </div>
 
         <div id="connected-actions" class="hero-actions hidden">
@@ -61,12 +60,20 @@
           <button class="link-btn" id="btn-live-disconnect" type="button">Remove from this device</button>
         </div>
 
+        <div id="demo-start" class="demo-start hidden">
+          <button class="btn primary" id="btn-demo" type="button">See demo alerts</button>
+        </div>
+
+        <div id="demo-actions" class="hero-actions hidden">
+          <button class="btn primary" id="btn-demo-payment" type="button">Add a new payment</button>
+          <button class="link-btn" id="btn-demo-exit" type="button">Clear demo</button>
+        </div>
+
         <p id="setup-note" class="fine hidden">
-          One-time setup: add your TrueLayer credentials and set the return URI in <code>CONNECTOR.md</code>.
-          After that, you only need this page.
+          Live bank access needs an approved TrueLayer production account and a local connector. The demo works with no setup.
         </p>
 
-        <details class="advanced">
+        <details class="advanced" id="advanced">
           <summary>Advanced</summary>
           <label for="live-endpoint">Local bank-link address</label>
           <input id="live-endpoint" type="url" value="http://127.0.0.1:5174" spellcheck="false">
@@ -84,7 +91,7 @@
 
       <section class="card" aria-labelledby="charges-title">
         <div class="card-head">
-          <h2 id="charges-title">Latest Lloyds payments</h2>
+          <h2 id="charges-title">Latest payments</h2>
           <span class="hint" id="charge-count"></span>
         </div>
         <div id="charges-list" class="charges"></div>

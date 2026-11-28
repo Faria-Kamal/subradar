@@ -8,7 +8,8 @@ export function emptyState() {
     alertKeys: [],
     settings: {
       connectorUrl: '',
-      notifications: false
+      notifications: false,
+      demo: false
     }
   };
 }

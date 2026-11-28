@@ -1,7 +1,7 @@
 {
   "name": "SubRadar — Lloyds alerts, simply",
   "short_name": "SubRadar",
-  "description": "Connect Lloyds once. SubRadar reads outgoing payments and sends simple, read-only alerts.",
+  "description": "A one-screen read-only payment alert demo with fictional charges. Live bank access needs an approved TrueLayer business account.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
