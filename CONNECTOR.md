@@ -1,6 +1,8 @@
-# Optional UK live connector
+# Optional Lloyds link (local setup)
 
-The published app is still a static, CSV-only PWA. This connector is an **opt-in local add-on** for UK bank links. It is not used by the public demo.
+The published app is still a static, CSV-only PWA. This local link is an **opt-in add-on** for your Lloyds account. It is not used by the public demo.
+
+For day-to-day use you do not need to read this file again: after the one-time setup below, open the app and click **Connect Lloyds**, then just open the **Lloyds** tab whenever you want fresh spending.
 
 It uses TrueLayer Data API v3 with **read-only `accounts` and `transactions` scopes**. There are no payment scopes, no credentials in the browser, no cloud database and no automatic cancellation.
 
@@ -8,11 +10,11 @@ It uses TrueLayer Data API v3 with **read-only `accounts` and `transactions` sco
 
 ## What it does
 
-1. Creates a Data v3 connection through TrueLayer's hosted UK bank flow.
-2. Receives signed webhooks (optional) or fetches transactions when you click **Fetch recent charges**.
-3. Normalises debits into the same shape as CSV imports.
-4. Holds them in a small local queue at `connector/data/state.json` until you import them into SubRadar.
-5. Lets you disconnect the local state at any time.
+1. Creates a connection through TrueLayer's hosted UK bank flow; choose **Lloyds** on that page.
+2. Fetches recent transactions when you open the Lloyds tab or click **Fetch latest transactions**. Signed webhooks are optional.
+3. Normalises **outgoing** transactions into the same shape as CSV imports. Incoming money is ignored because subscriptions are payments out.
+4. Holds them in a small local queue at `connector/data/state.json` until you click **Add to SubRadar**.
+5. Lets you remove the link from this device at any time.
 
 The browser only talks to `127.0.0.1:5174`. It never receives the TrueLayer client secret.
 
@@ -24,7 +26,8 @@ The browser only talks to `127.0.0.1:5174`. It never receives the TrueLayer clie
 - **Production may charge provider fees.** TrueLayer is a paid provider for live bank data in many setups. Check your plan before connecting a real account. This project adds no fee of its own.
 - The connector requests only `accounts` and `transactions`. It does **not** request `info`, `balance`, `payments` or any cancellation permission.
 - TrueLayer handles the bank sign-in on its own hosted page. SubRadar never sees your bank password or card details.
-- Consent lasts as long as the bank/TrueLayer allows. Reconnect when it expires. To revoke, use your bank's connected-apps screen. **“Disconnect locally” only clears this machine** — it does not revoke bank consent.
+- Consent lasts as long as the bank/TrueLayer allows. Reconnect when it expires. To revoke, use your Lloyds app's connected-apps screen. **“Remove from this device” only clears this machine** — it does not revoke bank consent.
+- There is no instant push for every purchase. The app checks when you open the Lloyds tab or when you press **Fetch latest transactions**. Your bank's own alerts are better for per-purchase alerts.
 
 ---
 
@@ -74,7 +77,7 @@ npm run connector
 # http://127.0.0.1:5174
 ```
 
-Then open **UK live** in SubRadar, enter your name and email, and click **Start UK connection**. TrueLayer opens in a new tab. After consent, you return to the app and the local connection is confirmed.
+Then open the **Lloyds** tab in SubRadar, enter your name and email, and click **Connect Lloyds**. Choose Lloyds on the secure page, sign in there, and return to the app. After that, just open the Lloyds tab — it checks for fresh spending automatically (at most once every six hours).
 
 ---
 

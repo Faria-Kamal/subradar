@@ -1,10 +1,10 @@
 # SubRadar
 
-**A private subscription radar.** It finds recurring charges in a bank CSV or an optional local UK bank link, flags the ones you forgot, predicts the next renewal, and exports calendar reminders.
+**A private subscription radar.** It finds recurring charges in a bank CSV or an optional local Lloyds link, flags the ones you forgot, predicts the next renewal, and exports calendar reminders.
 
 The core app is a **local-first installable web app (PWA)**. There is no backend, no account and no paid API. CSV data never leaves the device it is opened on.
 
-An **optional local UK connector** can fetch recent debits through TrueLayer without a CSV file. It runs only on your machine, requests read-only account and transaction scopes, and is off by default. See [CONNECTOR.md](./CONNECTOR.md).
+An **optional local Lloyds link** can fetch recent debits without a CSV file. It runs only on your machine, requests read-only account and transaction scopes, and is off by default. See [CONNECTOR.md](./CONNECTOR.md).
 
 > This is built for one person (me). It is a radar, not an accountant, and it never moves money or cancels anything.
 
@@ -15,15 +15,15 @@ An **optional local UK connector** can fetch recent debits through TrueLayer wit
 ## What it actually does
 
 - Imports a bank statement exported as **CSV** (comma, semicolon, tab or pipe separated).
-- Optionally fetches recent UK debits through a **local read-only TrueLayer connector** — no manual file needed.
+- Optionally fetches recent Lloyds debits through a **local read-only bank link** — no manual file needed.
 - Parses `Date`, `Description` and `Amount` (or a separate `Debit` column), including `£`, `₹`, `Tk` and `$` formatting.
 - Groups charges by **normalised merchant + amount**, then detects weekly, monthly, quarterly and yearly cadence.
 - Spots **trial conversions** — a tiny first charge followed by the real price.
 - Cross-checks detected patterns against subscriptions you confirmed, so "known" charges drop off the suspect list.
 - Calculates a **confidence score** and lets you confirm or dismiss each suspect.
 - Predicts the **next charge date**, including short-month clamping (31 Jan + 1 month = 28 Feb).
-- Exports an **`.ics` calendar file** with reminders 3 days and 1 day before each renewal.
-- Can fire a **browser notification** when a newly imported charge matches a confirmed subscription.
+- Exports an **`.ics` calendar file** with reminders 7, 3 and 1 day before each renewal.
+- Can fire a **browser notification** when a newly added charge matches a confirmed subscription.
 - Offers an optional **encrypted lock** (AES-GCM, PBKDF2 150k iterations), JSON backup/restore and a one-click wipe.
 
 ## What it deliberately does not do
@@ -32,7 +32,7 @@ An **optional local UK connector** can fetch recent debits through TrueLayer wit
 | --- | --- |
 | No bank connection in CSV mode | Removes token theft, payment permission and regulatory risk. |
 | No cloud server or database | CSV data stays local; nothing central to breach or pay for. |
-| Optional local UK link | Read-only scopes only; credentials stay in your connector environment. |
+| Optional local Lloyds link | Read-only scopes only; credentials stay in your local link setup. |
 | No auto-cancellation | No accidental cancellation, no terms-of-service problems. |
 | No analytics or third-party scripts | No silent data leak. |
 | No guarantee of completeness | It only knows what you import. The UI says so. |
@@ -55,7 +55,7 @@ Then click **Try demo** to load clearly fictional data and see the whole flow.
 
 Open `data/sample-statement.csv` to test an import manually.
 
-For the optional UK live link, follow [CONNECTOR.md](./CONNECTOR.md). The connector runs separately on `127.0.0.1:5174` and is never used by the public demo.
+For the optional Lloyds link, follow [CONNECTOR.md](./CONNECTOR.md). The local link runs separately on `127.0.0.1:5174` and is never used by the public demo. After one-time setup, click **Connect Lloyds** in the app.
 
 ## Test the detection engine
 

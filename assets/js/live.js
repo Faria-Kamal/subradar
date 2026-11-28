@@ -29,7 +29,7 @@ async function request(base, path, options = {}, authenticated = false) {
       cache: 'no-store'
     });
   } catch {
-    throw new Error('Local connector is not running. Start it with npm run connector.');
+    throw new Error('The local bank link is not running. Follow the setup in CONNECTOR.md.');
   }
 
   const payload = await response.json().catch(() => ({}));

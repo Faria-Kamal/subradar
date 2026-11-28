@@ -1,4 +1,4 @@
-const CACHE = 'subradar-v3';
+const CACHE = 'subradar-v4';
 const ASSETS = [
   './',
   './index.html',

@@ -4,7 +4,7 @@
 
 **CSV mode:** everything happens in your browser. There is no API call with your financial data in it, no account, and no server that could be breached. The only network requests are for fonts and the static files that make up the app itself.
 
-**Optional UK live mode:** a separate local connector can ask TrueLayer for account and transaction data with read-only scopes. It runs only on your machine, never sees your bank password, and holds a small local queue until you import charges into the browser. TrueLayer and your bank necessarily see the authorised request. Production fees and provider terms may apply.
+**Optional Lloyds link:** a separate local connector can ask TrueLayer for account and transaction data with read-only scopes. It runs only on your machine, never sees your bank password, and holds a small local queue until you add transactions in the browser. TrueLayer and your bank necessarily see the authorised request. Production fees and provider terms may apply.
 
 ## Data inventory
 
@@ -18,7 +18,7 @@
 | Optional TrueLayer client secret | Connector process environment on your machine | Only to TrueLayer's token endpoint |
 | Optional queued live charges | `connector/data/state.json` on your machine | Only from TrueLayer to your local connector |
 
-Live mode is off unless you start the connector and authorise a connection. Disconnecting locally clears the queue on this machine; it does **not** revoke consent at your bank.
+The Lloyds link is off unless you start the connector and authorise a connection. Removing it locally clears the queue on this machine; it does **not** revoke consent at your bank.
 
 ## Threats considered
 

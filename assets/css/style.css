@@ -261,6 +261,9 @@ label { display: block; font-size: 0.74rem; color: var(--muted); margin: 12px 0 
 .live-state a { color: var(--sage-dark); }
 .live-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .live-actions .btn { flex: 1 1 auto; }
+.advanced { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.advanced summary { cursor: pointer; color: var(--muted); font-size: 0.8rem; }
+.advanced[open] summary { margin-bottom: 4px; }
 #live-events .event-row { flex-wrap: wrap; }
 #live-events .event-row .item-actions { width: 100%; justify-content: flex-start; }
 code {

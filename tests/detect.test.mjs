@@ -81,6 +81,7 @@ test('calendar export includes reminders before the charge', () => {
   }], 'GBP');
   assert.match(ics, /BEGIN:VCALENDAR/);
   assert.match(ics, /DTSTART;VALUE=DATE:20261205/);
+  assert.match(ics, /TRIGGER:-P7D/);
   assert.match(ics, /TRIGGER:-P3D/);
   assert.match(ics, /TRIGGER:-P1D/);
 });

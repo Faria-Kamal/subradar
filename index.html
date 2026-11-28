@@ -41,7 +41,7 @@
       <div class="top-actions">
         <button class="btn ghost" id="btn-demo" type="button">Try demo</button>
         <button class="btn ghost" id="btn-import" type="button">Import CSV</button>
-        <button class="btn ghost" id="btn-live" type="button">UK live</button>
+        <button class="btn ghost" id="btn-live" type="button">Connect Lloyds</button>
         <button class="btn primary" id="btn-add" type="button">+ Add</button>
       </div>
       <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
@@ -115,7 +115,7 @@
             <h2>How to use this</h2>
           </div>
           <ol class="steps">
-            <li><strong>Import a CSV</strong> from your bank, or use the optional local UK link to fetch recent charges without a file.</li>
+            <li><strong>Connect Lloyds</strong> to fetch recent spending automatically, or import a CSV from any bank.</li>
             <li><strong>Review the suspects.</strong> SubRadar groups repeated charges by merchant and amount. Confirm the real ones.</li>
             <li><strong>Export the calendar file.</strong> Your phone will remind you 3 days and 1 day before each renewal.</li>
             <li><strong>Check your statement too.</strong> This is a radar, not a guarantee — it only knows what you import.</li>
@@ -152,66 +152,69 @@
       <section id="view-uk" class="view hidden" aria-labelledby="uk-title">
         <div class="section-head">
           <div>
-            <p class="eyebrow">Optional · UK only</p>
-            <h1 id="uk-title">Read-only bank link</h1>
+            <p class="eyebrow">Bank link</p>
+            <h1 id="uk-title">Connect Lloyds</h1>
           </div>
-          <button class="btn ghost small" id="btn-live-check" type="button">Check connector</button>
         </div>
 
         <div class="notice">
-          <strong>This is a local feature.</strong> The public demo stays CSV-only. To use a live link, run the connector on your own machine with your own TrueLayer app credentials.
+          <strong>One connection, then just open this tab.</strong> SubRadar checks your recent Lloyds spending when you open it. Sign-in happens on Lloyds' secure page — never here.
         </div>
 
         <div class="grid-two">
           <section class="card">
             <div class="card-head">
-              <h2>Connection</h2>
-              <span class="hint" id="live-mode">—</span>
+              <h2>Lloyds</h2>
+              <span class="hint" id="live-mode">not ready</span>
             </div>
-            <p id="live-message" class="hint">Checking local connector…</p>
+            <p id="live-message" class="hint">Checking your bank link…</p>
             <div id="live-state" class="live-state"></div>
-
-            <label for="live-endpoint">Connector address</label>
-            <input id="live-endpoint" type="url" value="http://127.0.0.1:5174" spellcheck="false">
 
             <div class="field-row">
               <div>
-                <label for="live-name">Your name (sent to TrueLayer)</label>
+                <label for="live-name">Your name (for the secure page)</label>
                 <input id="live-name" type="text" autocomplete="name" placeholder="Faria Kamal">
               </div>
               <div>
-                <label for="live-email">Email (sent to TrueLayer)</label>
+                <label for="live-email">Email (for the secure page)</label>
                 <input id="live-email" type="email" autocomplete="email" placeholder="you@example.com">
               </div>
             </div>
 
             <div class="live-actions">
-              <button class="btn primary" id="btn-live-connect" type="button">Start UK connection</button>
-              <button class="btn ghost" id="btn-live-refresh" type="button">Fetch recent charges</button>
-              <button class="btn danger" id="btn-live-disconnect" type="button">Disconnect locally</button>
+              <button class="btn primary" id="btn-live-connect" type="button">Connect Lloyds</button>
+              <button class="btn ghost" id="btn-live-refresh" type="button">Fetch latest transactions</button>
+              <button class="btn danger" id="btn-live-disconnect" type="button">Remove from this device</button>
             </div>
-            <p class="fine">Read-only scopes: accounts and transactions. No balance scope, no payments, and no bank credentials in the browser. Revoke bank consent in your bank app — “Disconnect locally” only clears this machine.</p>
+            <p class="fine">Read-only spending. No payments and no cancellations. Removing here does not end consent at Lloyds — do that in your Lloyds app.</p>
+
+            <details class="advanced">
+              <summary>Advanced settings</summary>
+              <label for="live-endpoint">Local bank-link address</label>
+              <input id="live-endpoint" type="url" value="http://127.0.0.1:5174" spellcheck="false">
+              <p class="fine">Only needed if the local link runs somewhere other than this computer. Test mode is free; a real Lloyds link may have provider fees — check before connecting.</p>
+            </details>
           </section>
 
           <section class="card">
             <div class="card-head">
-              <h2>Live charges</h2>
-              <span class="hint" id="live-count">0 queued</span>
+              <h2>Recent spending</h2>
+              <span class="hint" id="live-count">0 waiting</span>
             </div>
-            <p class="hint">Fetching creates a read-only transactions request. New charges wait here first; import them when you are happy.</p>
+            <p class="hint">SubRadar uses money going out to find subscriptions. Incoming money is ignored.</p>
             <div id="live-events" class="list"></div>
-            <button class="btn primary" id="btn-live-import" type="button">Import live charges</button>
-            <p class="fine">Imported charges are stored in this browser, exactly like CSV imports. SubRadar does not upload them.</p>
+            <button class="btn primary" id="btn-live-import" type="button">Add to SubRadar</button>
+            <p class="fine">Added transactions stay in this browser, exactly like CSV imports.</p>
           </section>
         </div>
 
         <section class="card wide">
-          <div class="card-head"><h2>Why this is opt-in</h2></div>
+          <div class="card-head"><h2>What you get</h2></div>
           <ul class="checks">
-            <li>TrueLayer handles the bank sign-in on its hosted page. SubRadar never sees your bank password.</li>
-            <li>The connector binds to <code>127.0.0.1</code> and accepts requests only from this app's allowed origins.</li>
-            <li>Webhooks are verified with TrueLayer's published ES512 signature before they are trusted.</li>
-            <li>Sandbox is free. Production provider fees may apply — decide before connecting a real account.</li>
+            <li>Recent outgoing Lloyds transactions, fetched when you open this tab or press Fetch latest transactions.</li>
+            <li>Subscriptions found from repeated charges, with a 7-day, 3-day and 1-day calendar reminder before renewals.</li>
+            <li>A notification when a newly added charge matches a subscription you confirmed.</li>
+            <li>No instant alert for every purchase — your bank's own alerts are best for that. No bank password here, no payments, no automatic cancellation.</li>
           </ul>
         </section>
       </section>
@@ -232,7 +235,7 @@
               <li>No bank credentials, card numbers or payment permissions.</li>
               <li>No network requests for CSV data — it never leaves the device.</li>
               <li>No automatic cancellation. You stay in control.</li>
-              <li>The optional UK link is local-only, read-only, and off unless you enable it.</li>
+              <li>The optional Lloyds link is local-only and read-only, and off unless you enable it.</li>
             </ul>
           </section>
           <section class="card">
@@ -274,7 +277,7 @@
                 <button class="btn ghost" id="btn-notify" type="button">Enable alerts</button>
                 <button class="btn ghost" id="btn-test-notify" type="button">Send test alert</button>
               </div>
-              <p class="fine">Alerts appear when the app is open and a newly imported charge matches a confirmed subscription. Reliable renewal reminders come from the exported calendar file.</p>
+              <p class="fine">Alerts appear when the app is open and a newly added charge matches a confirmed subscription. Reliable renewal reminders come from the exported calendar file: 7, 3 and 1 day before each charge.</p>
             </div>
             <div class="action-block danger">
               <h3>Reset</h3>
@@ -290,7 +293,7 @@
       <button class="tab active" data-tab="overview" type="button">Overview</button>
       <button class="tab" data-tab="subscriptions" type="button">Subscriptions</button>
       <button class="tab" data-tab="transactions" type="button">Charges</button>
-      <button class="tab" data-tab="uk" type="button">UK live</button>
+      <button class="tab" data-tab="uk" type="button">Lloyds</button>
       <button class="tab" data-tab="privacy" type="button">Privacy</button>
     </nav>
   </div>

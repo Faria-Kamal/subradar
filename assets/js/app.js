@@ -210,13 +210,13 @@ function connectorBase() {
 
 function liveStatusText(status) {
   if (!status.configured.credentials) {
-    return 'The connector is running, but TrueLayer credentials are missing. Set them in the connector environment.';
+    return 'The bank link is ready, but this computer still needs its one-time setup. See CONNECTOR.md.';
   }
-  if (!status.connection) return 'Ready to connect. Sandbox uses mock banks; production may charge provider fees.';
-  if (status.connection.status === 'authorized') return 'Bank link authorised. Fetch recent charges whenever you want.';
-  if (status.connection.status === 'failed') return 'The connection failed. Check the TrueLayer page or start again.';
-  if (status.connection.status === 'authorizing') return 'Bank authorisation is in progress.';
-  return 'Open the TrueLayer page to finish bank selection and consent.';
+  if (!status.connection) return 'Ready to connect. Choose Lloyds on the secure bank page.';
+  if (status.connection.status === 'authorized') return 'Lloyds is connected. New spending appears here when SubRadar checks.';
+  if (status.connection.status === 'failed') return 'That connection did not finish. Try connecting again.';
+  if (status.connection.status === 'authorizing') return 'Waiting for you to finish the secure bank page.';
+  return 'Open the secure bank page to choose Lloyds and give consent.';
 }
 
 function renderLive() {
@@ -229,18 +229,18 @@ function renderLive() {
   const eventsBox = $('live-events');
 
   if (document.activeElement !== $('live-endpoint')) $('live-endpoint').value = connectorBase();
-  mode.textContent = status ? `${status.mode} mode · local` : '—';
+  mode.textContent = !status ? 'not ready' : status.mode === 'sandbox' ? 'test mode' : 'live mode';
 
   $('btn-live-connect').disabled = !canUse || Boolean(status?.connection);
   $('btn-live-refresh').disabled = !authorised;
   $('btn-live-import').disabled = !status?.queuedEvents;
   $('btn-live-disconnect').disabled = !status?.connection;
-  $('live-count').textContent = `${status?.queuedEvents || 0} queued`;
+  $('live-count').textContent = `${status?.queuedEvents || 0} waiting`;
 
   if (!status) {
-    message.textContent = 'Local connector is not reachable. Start it with “npm run connector” from the project folder.';
-    stateBox.innerHTML = '<span class="pill plain">connector offline</span>';
-    eventsBox.innerHTML = '<p class="empty">Live charges are unavailable while the local connector is off.</p>';
+    message.textContent = 'The bank link is not running on this computer. Follow the one-time setup in CONNECTOR.md.';
+    stateBox.innerHTML = '<span class="pill plain">link offline</span>';
+    eventsBox.innerHTML = '<p class="empty">Recent spending is unavailable until the local link is running.</p>';
     return;
   }
 
@@ -249,25 +249,25 @@ function renderLive() {
   message.textContent = detail;
 
   const pills = [
-    `<span class="pill ${authorised ? '' : 'plain'}">${esc(status.connection?.status || 'not connected')}</span>`,
+    `<span class="pill ${authorised ? '' : 'plain'}">${authorised ? 'connected' : esc(status.connection?.status || 'not connected')}</span>`,
     `<span class="pill plain">${status.accounts} linked account${status.accounts === 1 ? '' : 's'}</span>`,
-    `<span class="pill plain">${status.queuedEvents} charge${status.queuedEvents === 1 ? '' : 's'} waiting</span>`
+    `<span class="pill plain">${status.queuedEvents} transaction${status.queuedEvents === 1 ? '' : 's'} waiting</span>`
   ];
   if (status.connection?.hostedPageUri) {
-    pills.push(`<a class="mini-btn" href="${esc(status.connection.hostedPageUri)}" target="_blank" rel="noopener noreferrer">Open TrueLayer page</a>`);
+    pills.push(`<a class="mini-btn" href="${esc(status.connection.hostedPageUri)}" target="_blank" rel="noopener noreferrer">Open secure bank page</a>`);
   }
-  if (status.lastSync) pills.push(`<span class="pill plain">synced ${esc(status.lastSync.slice(0, 16).replace('T', ' '))}</span>`);
+  if (status.lastSync) pills.push(`<span class="pill plain">checked ${esc(status.lastSync.slice(0, 16).replace('T', ' '))}</span>`);
   stateBox.innerHTML = pills.join('');
 
   if (!liveEventsData.length) {
-    eventsBox.innerHTML = '<p class="empty">No live charges have been fetched yet. The public demo stays CSV-only.</p>';
+    eventsBox.innerHTML = '<p class="empty">No new transactions yet. Press Fetch latest transactions, or come back later.</p>';
     return;
   }
   eventsBox.innerHTML = liveEventsData.map((tx) => `
     <div class="list-item event-row">
       <div class="item-main">
         <div class="item-title">${esc(tx.description)}</div>
-        <div class="item-meta">${esc(tx.date)} · ${esc(tx.transactionType || 'live')}</div>
+        <div class="item-meta">${esc(tx.date)} · ${esc(tx.transactionType || 'outgoing')}</div>
       </div>
       <span class="item-amount">${money(tx.amount, tx.currency)}</span>
     </div>`).join('');
@@ -278,9 +278,19 @@ function stopLivePolling() {
   livePollTimer = null;
 }
 
-function startLivePolling() {
+async function startLivePolling() {
   stopLivePolling();
-  refreshLiveStatus(true);
+  await refreshLiveStatus(true);
+
+  const status = liveStatusData;
+  if (status?.connection?.status === 'authorized') {
+    const lastCheck = Date.parse(status.lastRefresh || '') || 0;
+    if (!lastCheck || Date.now() - lastCheck > 6 * 60 * 60 * 1000) {
+      await refreshLiveCharges(true);
+    }
+  }
+
+  if ($('view-uk').classList.contains('hidden')) return;
   livePollTimer = setInterval(() => {
     if (!$('view-uk').classList.contains('hidden')) refreshLiveStatus(true);
   }, 15000);
@@ -316,7 +326,7 @@ async function connectLive() {
   const name = $('live-name').value.trim();
   const email = $('live-email').value.trim();
   if (!name || !email) {
-    toast('Add your name and email first — TrueLayer needs them for the consent screen.');
+    toast('Add your name and email first — the secure bank page needs them.');
     return;
   }
   if (liveBusy) return;
@@ -325,9 +335,9 @@ async function connectLive() {
     const result = await liveConnect(connectorBase(), { name, email });
     if (result.authorizationUrl) {
       window.open(result.authorizationUrl, '_blank', 'noopener,noreferrer');
-      toast('TrueLayer page opened. Finish the bank consent there, then return here.');
+      toast('Secure bank page opened. Choose Lloyds, sign in there, then come back.');
     } else {
-      toast('Connection created. Finish the consent in TrueLayer, then return here.');
+      toast('Bank page ready. Choose Lloyds, sign in there, then come back.');
     }
   } catch (error) {
     toast(error.message);
@@ -337,14 +347,14 @@ async function connectLive() {
   }
 }
 
-async function refreshLiveCharges() {
+async function refreshLiveCharges(silent = false) {
   if (liveBusy) return;
   liveBusy = true;
   try {
-    const result = await liveRefresh(connectorBase());
-    toast(`Requested ${result.requests} read-only transaction request${result.requests === 1 ? '' : 's'}. Check back shortly.`);
+    await liveRefresh(connectorBase());
+    if (!silent) toast('Checking Lloyds for new spending. Transactions will appear here shortly.');
   } catch (error) {
-    toast(error.message);
+    if (!silent) toast(error.message);
   } finally {
     liveBusy = false;
     await refreshLiveStatus(true);
@@ -386,25 +396,25 @@ async function importLiveCharges() {
   try {
     const result = await liveEvents(connectorBase(), 200);
     if (!result.events?.length) {
-      toast('No live charges are waiting yet.');
+      toast('No new transactions are waiting yet.');
       return;
     }
     const merged = mergeLiveEvents(result.events);
     if (merged.added) await persist();
     await ackLiveEvents(connectorBase(), result.events.map((event) => event.id));
     await refreshLiveStatus(true);
-    toast(`Imported ${merged.added} live charge${merged.added === 1 ? '' : 's'}${merged.alerts ? ` · ${merged.alerts} matched alert${merged.alerts === 1 ? '' : 's'}` : ''}.`);
+    toast(`Added ${merged.added} transaction${merged.added === 1 ? '' : 's'}${merged.alerts ? ` · ${merged.alerts} matched subscription alert${merged.alerts === 1 ? '' : 's'}` : ''}.`);
   } catch (error) {
     toast(error.message);
   }
 }
 
 async function disconnectLive() {
-  if (!confirm('Disconnect this local connector state? This does not revoke consent at your bank — do that in your bank app.')) return;
+  if (!confirm('Remove the Lloyds link from this device? This does not end consent at Lloyds — do that in your Lloyds app.')) return;
   try {
     await liveDisconnect(connectorBase());
     await refreshLiveStatus(true);
-    toast('Local bank-link state cleared. Revoke bank consent separately if needed.');
+    toast('Lloyds link removed from this device. End consent in your Lloyds app if you want.');
   } catch (error) {
     toast(error.message);
   }
@@ -419,7 +429,7 @@ async function finishLiveReturn() {
   if (connectionId || error) {
     try {
       await liveConfirm(connectorBase(), connectionId, error);
-      toast(error ? 'The bank consent was not completed.' : 'Bank connection confirmed locally.');
+      toast(error ? 'The Lloyds consent was not completed.' : 'Lloyds is connected on this device.');
     } catch (confirmError) {
       toast(confirmError.message);
     }
@@ -728,9 +738,8 @@ $('csv-file').addEventListener('change', (event) => {
 });
 
 $('btn-live').addEventListener('click', () => switchTab('uk'));
-$('btn-live-check').addEventListener('click', () => refreshLiveStatus(false));
 $('btn-live-connect').addEventListener('click', connectLive);
-$('btn-live-refresh').addEventListener('click', refreshLiveCharges);
+$('btn-live-refresh').addEventListener('click', () => refreshLiveCharges());
 $('btn-live-import').addEventListener('click', importLiveCharges);
 $('btn-live-disconnect').addEventListener('click', disconnectLive);
 $('live-endpoint').addEventListener('change', async (event) => {
