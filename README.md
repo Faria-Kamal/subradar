@@ -70,12 +70,12 @@ npm test
 
 ## Deploy to GitHub Pages (free)
 
-1. Create a public repository, e.g. `subradar`.
-2. Push this folder to `main`.
-3. **Settings → Pages → Build and deployment → Deploy from a branch → main / root → Save**.
-4. Live URL: `https://<username>.github.io/subradar/`.
+This project is already published:
 
-The app uses relative paths, so it works from a repository subfolder. If you use a `<username>.github.io` repo instead, the URL is `https://<username>.github.io/`.
+- Repository: https://github.com/Faria-Kamal/subradar
+- Live demo: https://faria-kamal.github.io/subradar/
+
+To deploy a fork of your own, create a public repo, push this folder to `main`, then use **Settings → Pages → Deploy from a branch → main / root → Save**. The app uses relative paths, so it works from a repository subfolder.
 
 ---
 

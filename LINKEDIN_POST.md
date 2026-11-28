@@ -1,7 +1,7 @@
 # LinkedIn post draft
 
 Honest, specific, slightly proud — no "thrilled to announce", no invented metrics.
-Replace the two URLs in square brackets before posting.
+URLs are already filled in.
 
 ---
 
@@ -24,8 +24,8 @@ It is a radar, not an accountant. It only knows what I import, and the interface
 
 Built with plain HTML, CSS and JavaScript, a small detection module that can be unit-tested with Node, and a service worker so it installs on my phone like an app.
 
-Code: [repository URL]
-Live demo (fictional data): [demo URL]
+Code: https://github.com/Faria-Kamal/subradar
+Live demo (fictional data): https://faria-kamal.github.io/subradar/
 
 If you have ever found a charge you couldn't place, you'll know why this was worth a weekend.
 
@@ -39,5 +39,5 @@ It reads a bank CSV, spots recurring charges — including trials that became pa
 
 It's a useful little tool rather than a grand product, and it taught me a lot about designing for trust when the data is money.
 
-Code: [repository URL]
-Demo: [demo URL]
+Code: https://github.com/Faria-Kamal/subradar
+Demo: https://faria-kamal.github.io/subradar/

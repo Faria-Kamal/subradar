@@ -18,12 +18,18 @@ Keep the claim modest and factual. This is a personal tool, not a funded startup
 
 ## Steps
 
-1. Push this folder to a public repo, e.g. `Faria-Kamal/subradar`.
-2. Enable GitHub Pages from `main` / root.
-3. Paste the live URL into the Work card in `index.html` (or `faria-kamal-next/` if you publish the Next.js version later).
-4. Use the **Try demo** button for visitors — it loads fictional data only.
-5. Link the repo as the "paper trail".
-6. Do not publish any real statement or personal financial data in the repo. `data/sample-statement.csv` is fictional.
+Already done for this project:
+
+- Repo: https://github.com/Faria-Kamal/subradar
+- Live demo: https://faria-kamal.github.io/subradar/
+- GitHub Pages: enabled from `main` / root
+
+Remaining for you:
+
+1. Paste the live URL into the Work card in `index.html` (or `faria-kamal-next/` if you publish the Next.js version later).
+2. Link the repo as the "paper trail".
+3. Use the **Try demo** button for visitors — it loads fictional data only.
+4. Do not publish any real statement or personal financial data in the repo. `data/sample-statement.csv` is fictional.
 
 ## What not to claim
 
