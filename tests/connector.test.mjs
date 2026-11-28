@@ -147,6 +147,13 @@ test('accepts a signed TrueLayer-style webhook and rejects a tampered body', asy
     const status = await (await realFetch(`${base}/api/status`)).json();
     assert.equal(status.configured.credentials, true);
 
+    const unauthorised = await realFetch(`${base}/api/events`);
+    assert.equal(unauthorised.status, 403);
+    const wrongOrigin = await realFetch(`${base}/api/status`, {
+      headers: { Origin: 'https://evil.example' }
+    });
+    assert.equal(wrongOrigin.status, 403);
+
     const event = {
       type: 'transactions_request_completed',
       event_version: 1,
@@ -163,6 +170,14 @@ test('accepts a signed TrueLayer-style webhook and rejects a tampered body', asy
       body: valid.body
     });
     assert.equal(accepted.status, 200);
+
+    const wrongPath = signed({ event, path: '/webhook/other', privateKey, kid, jku: jwksUrl });
+    const wrongPathResponse = await realFetch(`${base}${webhookPath}`, {
+      method: 'POST',
+      headers: wrongPath.headers,
+      body: wrongPath.body
+    });
+    assert.equal(wrongPathResponse.status, 401);
 
     const tamperedBody = valid.body.replace(chargeId, `${chargeId}-tampered`).replace(requestId, requestId);
     const tamperedEvent = JSON.parse(tamperedBody);
