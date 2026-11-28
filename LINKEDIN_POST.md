@@ -1,0 +1,43 @@
+# LinkedIn post draft
+
+Honest, specific, slightly proud — no "thrilled to announce", no invented metrics.
+Replace the two URLs in square brackets before posting.
+
+---
+
+I kept finding subscriptions I had forgotten about.
+
+Not big ones. Small recurring charges that had quietly turned from a free trial into £2.99 a month, an annual debit I no longer remembered signing up for, a merchant name on a statement that didn't match the service I actually use.
+
+So I built a small tool for myself: **SubRadar**.
+
+It takes a bank statement exported as CSV, groups repeated charges by merchant and amount, works out the billing cadence, and flags the ones I haven't confirmed. It then predicts the next charge and exports a calendar file that reminds me three days and one day before it happens.
+
+The constraint I set was that it must cost nothing and must not make me nervous about my bank data:
+
+- no server, no database, no account
+- no bank login, no card details, no payment permissions
+- no automatic cancellation — I stay in control
+- everything stays in the browser, with an optional encrypted lock
+
+It is a radar, not an accountant. It only knows what I import, and the interface says so. That limitation shaped the design more than any feature did.
+
+Built with plain HTML, CSS and JavaScript, a small detection module that can be unit-tested with Node, and a service worker so it installs on my phone like an app.
+
+Code: [repository URL]
+Live demo (fictional data): [demo URL]
+
+If you have ever found a charge you couldn't place, you'll know why this was worth a weekend.
+
+---
+
+## Shorter version, if you prefer
+
+I forgot a subscription. Then I found another one. Then I stopped trusting my own memory and built SubRadar instead.
+
+It reads a bank CSV, spots recurring charges — including trials that became paid plans — predicts the next renewal, and exports calendar reminders. No server, no bank login, no cloud, no cost. Everything stays in the browser.
+
+It's a useful little tool rather than a grand product, and it taught me a lot about designing for trust when the data is money.
+
+Code: [repository URL]
+Demo: [demo URL]

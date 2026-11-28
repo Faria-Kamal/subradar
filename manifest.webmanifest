@@ -1,0 +1,25 @@
+{
+  "name": "SubRadar — private subscription radar",
+  "short_name": "SubRadar",
+  "description": "Find recurring charges, predict renewals, keep your subscription data on your device.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f3f1ea",
+  "theme_color": "#2f3b33",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

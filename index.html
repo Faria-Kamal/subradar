@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f3b33">
+  <meta name="description" content="SubRadar — a private, local-first subscription radar. No bank login, no account, no cloud.">
+  <title>SubRadar — your subscriptions, in plain sight</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icons/icon-192.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/css/style.css">
+</head>
+<body>
+  <div id="lock-screen" class="lock-screen hidden">
+    <div class="lock-card">
+      <div class="lock-mark">SR</div>
+      <h1>Locked</h1>
+      <p>Your data is encrypted on this device. Enter your passphrase to continue.</p>
+      <form id="unlock-form">
+        <label for="unlock-pass">Passphrase</label>
+        <input id="unlock-pass" type="password" autocomplete="current-password" required>
+        <button class="btn primary" type="submit">Unlock</button>
+        <p id="unlock-error" class="error" role="alert"></p>
+      </form>
+      <p class="fine">There is no password reset. Keep your exported backup safe.</p>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">SR</span>
+        <div>
+          <strong>SubRadar</strong>
+          <span class="brand-sub">private subscription radar</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="btn ghost" id="btn-demo" type="button">Try demo</button>
+        <button class="btn ghost" id="btn-import" type="button">Import CSV</button>
+        <button class="btn primary" id="btn-add" type="button">+ Add</button>
+      </div>
+      <input id="csv-file" type="file" accept=".csv,text/csv" hidden>
+      <input id="json-file" type="file" accept=".json,application/json" hidden>
+    </header>
+
+    <div class="privacy-ribbon">
+      <span class="dot" aria-hidden="true"></span>
+      <span><strong>Local only.</strong> No account, no bank login, no cloud. Nothing leaves this device.</span>
+      <button class="link-btn" data-tab="privacy" type="button">How it stays private</button>
+    </div>
+
+    <div id="demo-banner" class="demo-banner hidden" role="status">
+      <span>Demo data is loaded. These are fictional charges — your own data is untouched.</span>
+      <button class="link-btn" id="btn-clear-demo" type="button">Clear demo</button>
+    </div>
+
+    <main>
+      <section id="view-overview" class="view" aria-labelledby="overview-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Overview</p>
+            <h1 id="overview-title">Your subscriptions, in plain sight.</h1>
+          </div>
+          <button class="btn ghost small" id="btn-calendar" type="button">Export reminders to calendar</button>
+        </div>
+
+        <div class="kpi-grid">
+          <article class="kpi">
+            <span class="kpi-label">Monthly spend</span>
+            <strong id="kpi-monthly">£0.00</strong>
+            <span class="kpi-note">estimated from active plans</span>
+          </article>
+          <article class="kpi">
+            <span class="kpi-label">Active plans</span>
+            <strong id="kpi-active">0</strong>
+            <span class="kpi-note">you marked as active</span>
+          </article>
+          <article class="kpi">
+            <span class="kpi-label">Next charge</span>
+            <strong id="kpi-next">—</strong>
+            <span class="kpi-note" id="kpi-next-note">add a renewal date</span>
+          </article>
+          <article class="kpi">
+            <span class="kpi-label">Hidden suspects</span>
+            <strong id="kpi-suspects">0</strong>
+            <span class="kpi-note">patterns not yet confirmed</span>
+          </article>
+        </div>
+
+        <div class="grid-two">
+          <section class="card">
+            <div class="card-head">
+              <h2>Upcoming renewals</h2>
+              <span class="hint">sorted by soonest</span>
+            </div>
+            <div id="upcoming-list" class="list" aria-live="polite"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Possible subscriptions</h2>
+              <span class="hint">found in your import</span>
+            </div>
+            <div id="suspects-list" class="list" aria-live="polite"></div>
+          </section>
+        </div>
+
+        <section class="card wide">
+          <div class="card-head">
+            <h2>How to use this</h2>
+          </div>
+          <ol class="steps">
+            <li><strong>Export your bank statement as CSV</strong> from your bank's web or app view, then import it here.</li>
+            <li><strong>Review the suspects.</strong> SubRadar groups repeated charges by merchant and amount. Confirm the real ones.</li>
+            <li><strong>Export the calendar file.</strong> Your phone will remind you 3 days and 1 day before each renewal.</li>
+            <li><strong>Check your statement too.</strong> This is a radar, not a guarantee — it only knows what you import.</li>
+          </ol>
+        </section>
+      </section>
+
+      <section id="view-subscriptions" class="view hidden" aria-labelledby="subs-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Confirmed</p>
+            <h1 id="subs-title">Subscriptions</h1>
+          </div>
+          <button class="btn ghost small" id="btn-calendar-2" type="button">Export reminders</button>
+        </div>
+        <div class="card">
+          <div id="subscription-list" class="table-wrap" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="view-transactions" class="view hidden" aria-labelledby="tx-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Evidence</p>
+            <h1 id="tx-title">Imported charges</h1>
+          </div>
+          <span class="hint" id="transaction-summary"></span>
+        </div>
+        <div class="card">
+          <div id="transaction-list" class="table-wrap" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section id="view-privacy" class="view hidden" aria-labelledby="privacy-title">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Trust, by design</p>
+            <h1 id="privacy-title">Privacy &amp; data</h1>
+          </div>
+        </div>
+
+        <div class="grid-two">
+          <section class="card">
+            <div class="card-head"><h2>What this app does not do</h2></div>
+            <ul class="checks">
+              <li>No account, no server, no analytics, no adverts.</li>
+              <li>No bank credentials, card numbers or payment permissions.</li>
+              <li>No network requests for your financial data — it never leaves the device.</li>
+              <li>No automatic cancellation. You stay in control.</li>
+            </ul>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>What you control</h2></div>
+            <ul class="checks">
+              <li>Export a plain JSON backup whenever you like.</li>
+              <li>Import a backup on another device you own.</li>
+              <li>Optionally encrypt the whole app with a passphrase.</li>
+              <li>Wipe everything from this browser in one click.</li>
+            </ul>
+          </section>
+        </div>
+
+        <section class="card wide">
+          <div class="card-head"><h2>Lock, backup &amp; reset</h2></div>
+          <div class="privacy-actions">
+            <div class="action-block">
+              <h3>Encrypted lock</h3>
+              <p id="lock-status">Not enabled. Your data is stored as plain text in this browser.</p>
+              <div class="inline-form">
+                <input id="lock-pass" type="password" placeholder="At least 8 characters" autocomplete="new-password">
+                <button class="btn ghost" id="btn-lock" type="button">Enable lock</button>
+                <button class="btn ghost" id="btn-unlock-lock" type="button">Disable lock</button>
+              </div>
+              <p class="fine">Locking uses AES-GCM with a key derived by PBKDF2. If you forget the passphrase, nobody can recover the data — export a backup first.</p>
+            </div>
+            <div class="action-block">
+              <h3>Backup</h3>
+              <p>Keep a copy somewhere only you can reach.</p>
+              <div class="inline-form">
+                <button class="btn ghost" id="btn-export" type="button">Export JSON</button>
+                <button class="btn ghost" id="btn-import-json" type="button">Import JSON</button>
+              </div>
+            </div>
+            <div class="action-block">
+              <h3>Browser alerts</h3>
+              <p id="notify-status">Notifications are off.</p>
+              <div class="inline-form">
+                <button class="btn ghost" id="btn-notify" type="button">Enable alerts</button>
+                <button class="btn ghost" id="btn-test-notify" type="button">Send test alert</button>
+              </div>
+              <p class="fine">Alerts appear when the app is open and a newly imported charge matches a confirmed subscription. Reliable renewal reminders come from the exported calendar file.</p>
+            </div>
+            <div class="action-block danger">
+              <h3>Reset</h3>
+              <p>Removes all local data from this browser.</p>
+              <button class="btn danger" id="btn-wipe" type="button">Wipe everything</button>
+            </div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="Sections">
+      <button class="tab active" data-tab="overview" type="button">Overview</button>
+      <button class="tab" data-tab="subscriptions" type="button">Subscriptions</button>
+      <button class="tab" data-tab="transactions" type="button">Charges</button>
+      <button class="tab" data-tab="privacy" type="button">Privacy</button>
+    </nav>
+  </div>
+
+  <dialog id="editor-dialog">
+    <form id="sub-form" method="dialog">
+      <div class="dialog-head">
+        <h2 id="dialog-title">Add subscription</h2>
+        <button class="icon-btn" id="btn-close-dialog" type="button" aria-label="Close">×</button>
+      </div>
+      <input id="f-id" type="hidden">
+      <label for="f-name">Name</label>
+      <input id="f-name" required maxlength="80" placeholder="e.g. Netflix">
+
+      <div class="field-row">
+        <div>
+          <label for="f-amount">Amount</label>
+          <input id="f-amount" type="number" min="0" step="0.01" required placeholder="10.99">
+        </div>
+        <div>
+          <label for="f-cadence">Billed</label>
+          <select id="f-cadence">
+            <option value="monthly">Monthly</option>
+            <option value="weekly">Weekly</option>
+            <option value="quarterly">Quarterly</option>
+            <option value="yearly">Yearly</option>
+            <option value="irregular">Irregular</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div>
+          <label for="f-next">Next charge</label>
+          <input id="f-next" type="date">
+        </div>
+        <div>
+          <label for="f-status">Status</label>
+          <select id="f-status">
+            <option value="active">Active</option>
+            <option value="paused">Paused</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div>
+          <label for="f-category">Category</label>
+          <input id="f-category" maxlength="40" placeholder="Entertainment">
+        </div>
+        <div>
+          <label for="f-currency">Currency</label>
+          <select id="f-currency">
+            <option value="GBP">GBP £</option>
+            <option value="INR">INR ₹</option>
+            <option value="BDT">BDT Tk</option>
+            <option value="USD">USD $</option>
+            <option value="EUR">EUR €</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="f-notes">Notes</label>
+      <textarea id="f-notes" rows="2" maxlength="300" placeholder="Optional reminder to yourself"></textarea>
+
+      <div class="dialog-actions">
+        <button class="btn ghost" id="btn-cancel-dialog" type="button">Cancel</button>
+        <button class="btn primary" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./assets/js/app.js"></script>
+</body>
+</html>
