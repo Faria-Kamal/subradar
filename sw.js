@@ -1,4 +1,4 @@
-const CACHE = 'subradar-v4';
+const CACHE = 'subradar-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -6,11 +6,10 @@ const ASSETS = [
   './assets/css/style.css',
   './assets/js/app.js',
   './assets/js/store.js',
+  './assets/js/alerts.js',
   './assets/js/detect.js',
-  './assets/js/csv.js',
-  './assets/js/live.js',
-  './assets/js/ics.js',
   './assets/js/aliases.js',
+  './assets/js/live.js',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png'
 ];
@@ -39,6 +38,17 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       }).catch(() => caches.match('./index.html'));
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      const open = clients.find((client) => client.url.startsWith(self.location.origin));
+      if (open) return open.focus();
+      return self.clients.openWindow('./');
     })
   );
 });

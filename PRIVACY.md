@@ -1,56 +1,41 @@
-# Privacy and risk model
+# Privacy
 
-**CSV mode:** everything happens in your browser. No API call contains your financial data, there is no account, and there is no server that could be breached. The only network requests are for fonts and the static files that make up the app itself.
+**CSV mode is gone.** The app now does one thing: a local, read-only Lloyds link that sends alerts.
 
-**Optional Lloyds link:** a local connector can ask TrueLayer for account and transaction data with read-only scopes. It runs only on your machine, never sees your bank password, and holds a small queue until you add transactions in the browser. TrueLayer and your bank necessarily see the authorised request. Production fees and provider terms may apply.
+## The short version
+
+Your bank password, OTP, card number, sort code, account number and balance are never asked for, seen or stored. TrueLayer runs the sign-in on its own hosted page. SubRadar requests only `accounts` and `transactions` — never `info`, `balance`, `payments` or cancellation permission. It cannot move money or cancel anything.
+
+The only network call containing bank data is between the local connector on your machine and TrueLayer. The browser talks only to `127.0.0.1:5174`. There is no cloud database, no account, no analytics and no third-party script.
 
 ## What lives where
 
-| Data | Where it lives | Leaves the device? |
+| Data | Where it lives | Leaves your device? |
 | --- | --- | --- |
-| Imported transactions | `localStorage` in this browser | No |
-| Confirmed subscriptions | `localStorage` in this browser | No |
-| Dismissed pattern keys | `localStorage` in this browser | No |
-| Optional passphrase | Never stored; a derived AES-GCM key is held in memory only | No |
-| Notification permission | Browser setting | No |
-| Optional TrueLayer client secret | Connector process environment on your machine | Only to TrueLayer's token endpoint |
-| Optional queued live charges | `connector/data/state.json` on your machine | Only from TrueLayer to your local connector |
+| Charge date, merchant, amount, currency | This browser (`localStorage`) | No |
+| Internal TrueLayer transaction ID, used only to avoid duplicates | This browser | No |
+| Alert keys already shown | This browser | No |
+| Your name and email | Sent once to TrueLayer’s secure page to start consent | Yes, only for that page |
+| TrueLayer client ID and secret | Local connector environment variables | No, never sent to the browser |
+| Raw bank response | Local queue at `connector/data/state.json` (gitignored, mode 600) | No |
 
-The Lloyds link is off unless you start the connector and authorise a connection. Removing it locally clears the queue on this machine; it does **not** revoke consent at your bank.
+TrueLayer and Lloyds necessarily see the authorised connection itself. No app can hide that.
 
-## Threats considered
+## Who can see it
 
-**1. Account takeover through stolen credentials.**
-In CSV mode there are no credentials at all. In live mode TrueLayer handles bank sign-in, SubRadar never sees bank credentials, and the TrueLayer client secret stays in the local connector environment rather than the browser.
+- Nobody else, unless they use this device. There is no login and no remote server.
+- The local connector binds to `127.0.0.1`, checks the Host header, checks the browser origin, and requires a session token for every API call.
+- Signed webhooks are verified against TrueLayer’s published keys. Webhooks are optional.
 
-**2. Unwanted payment or cancellation.**
-The app has no payment or cancellation scope. It only reads CSV rows you chose to export, or read-only account/transaction data you explicitly authorised.
+## Your controls
 
-**3. Remote breach of a backend.**
-There is no cloud backend or database. The repository is static files on GitHub Pages. The optional connector binds to `127.0.0.1`, checks the Host header and browser origin, uses a per-process local token, and verifies signed webhooks before trusting them.
+- **Remove from this device** clears the local link and the charges stored in this browser. Consent stays at Lloyds until you revoke it in your Lloyds app.
+- Clearing browser site data also removes the stored charges.
+- Browser notifications can be turned off at any time in browser settings.
 
-**4. Someone reading the data on a shared computer.**
-Partially mitigated by the optional lock. The lock uses PBKDF2-HMAC-SHA256 (150,000 iterations) to derive a 256-bit AES-GCM key. There is no password reset by design.
+## Honest limits
 
-**5. Phishing from a "manage subscription" link.**
-Mitigated by storing only official merchant domains, never a generated or user-supplied cancellation URL.
-
-**6. False confidence.**
-The interface shows a confidence score on every suspect, calls the app a radar rather than a guarantee, and tells you to check your statement too.
-
-**7. Vendor lock-in or cost.**
-The core app uses free standards and free hosting. Sandbox bank links are free; production TrueLayer/provider fees may apply. Nothing is paid for automatically by the app.
-
-**8. Over-sharing through a live bank link.**
-I request only `accounts` and `transactions` — not `info`, `balance`, `payments` or cancellation permissions — and keep the connector local and opt-in. Revoke consent in your bank app when you no longer need it.
-
-## Limits you should accept
-
-- If you clear browser storage without exporting a backup, the data is gone.
-- If you forget the lock passphrase, the data cannot be recovered.
-- CSV mode cannot see a charge until you import a statement containing it. Live mode only knows charges in the date window you fetched; there is no unattended real-time watcher.
-- Date parsing assumes day-first for ambiguous dates (`03/04/2026` means 3 April), which matches UK, India and Bangladesh conventions. If your bank uses US formatting, adjust the CSV before import.
-
-## If you decide to share it with other people later
-
-Do not simply add sign-up or turn the local connector into a hosted service. Aggregating other people's bank data is a regulated activity in the UK (FCA authorisation for account information services) and in India (Account Aggregator framework). Keep this personal until you have advice and the right permissions. India/Bangladesh live bank links are out of scope.
+- The app only knows charges fetched through the link. It cannot see everything you spend.
+- It checks when the page opens, while the page stays open, and when you press **Fetch latest**. It cannot send an alert while the page and connector are both closed. Your bank’s own alerts are better for a push on every purchase.
+- Sandbox is free; a live Lloyds connection may involve provider fees.
+- This is a personal tool for one user, not an account-aggregation service.

@@ -1,60 +1,51 @@
-# Optional Lloyds link (local setup)
+# The local Lloyds link (one-time setup)
 
-The published app is still a static, CSV-only PWA. This local link is an **opt-in add-on** for your Lloyds account. It is not used by the public demo.
+SubRadar is a local app now. There is no hosted demo and no server of mine. This file is the only setup you ever need to read.
 
-For day-to-day use you do not need to read this file again: after the one-time setup below, open the app and click **Connect Lloyds**, then just open the **Lloyds** tab whenever you want fresh spending.
+The connector uses TrueLayer Data API v3 with **read-only `accounts` and `transactions` scopes**. No payment scope, no credentials in the browser, no cloud database, no cancellation.
 
-It uses TrueLayer Data API v3 with **read-only `accounts` and `transactions` scopes**. There are no payment scopes, no credentials in the browser, no cloud database and no automatic cancellation.
+## What you do afterwards
 
----
+1. Open `http://localhost:5173`.
+2. Enter your name and email, click **Connect Lloyds**.
+3. Choose Lloyds on TrueLayer’s hosted page and sign in there.
+4. Come back. The app fetches your recent outgoing payments and alerts you.
 
-## What it does
+That is the whole day-to-day flow. You do not need to know anything about webhooks or APIs.
 
-1. Creates a connection through TrueLayer's hosted UK bank flow; choose **Lloyds** on that page.
-2. Fetches recent transactions when you open the Lloyds tab or click **Fetch latest transactions**. Signed webhooks are optional.
-3. Normalises **outgoing** transactions into the same shape as CSV imports. Incoming money is ignored because subscriptions are payments out.
-4. Holds them in a small local queue at `connector/data/state.json` until you click **Add to SubRadar**.
-5. Lets you remove the link from this device at any time.
+## What happens in the background
 
-The browser only talks to `127.0.0.1:5174`. It never receives the TrueLayer client secret.
-
----
+- The browser asks the local connector at `127.0.0.1:5174` to create a connection.
+- TrueLayer shows the secure bank page. SubRadar never sees your bank password or card details.
+- The connector fetches up to 90 days of transactions and keeps only debits: date, merchant, amount, currency and an internal ID.
+- The page checks for new charges on open, every 30 minutes while open, and when you press **Fetch latest**.
+- Each alert drops into the page as a swinging monkey. With notification permission, your phone gets a notification too.
+- **Remove from this device** clears the link and local charges. It does not revoke consent at Lloyds — use your Lloyds app for that.
 
 ## Cost and consent
 
 - **Sandbox is free** and uses mock banks. Start there.
-- **Production may charge provider fees.** TrueLayer is a paid provider for live bank data in many setups. Check your plan before connecting a real account. This project adds no fee of its own.
-- The connector requests only `accounts` and `transactions`. It does **not** request `info`, `balance`, `payments` or any cancellation permission.
-- TrueLayer handles the bank sign-in on its own hosted page. SubRadar never sees your bank password or card details.
-- Consent lasts as long as the bank/TrueLayer allows. Reconnect when it expires. To revoke, use your Lloyds app's connected-apps screen. **“Remove from this device” only clears this machine** — it does not revoke bank consent.
-- There is no instant push for every purchase. The app checks when you open the Lloyds tab or when you press **Fetch latest transactions**. Your bank's own alerts are better for per-purchase alerts.
-
----
+- **Production may charge provider fees.** Check your TrueLayer plan before connecting a real account. This project adds no fee.
+- The connector requests only `accounts` and `transactions`. It never requests `info`, `balance`, `payments` or any cancellation permission.
+- Consent lasts as long as Lloyds and TrueLayer allow. Reconnect when it expires.
+- There is no instant push for every purchase. TrueLayer has no generic “new debit happened” webhook. Your bank’s own alerts are better for that.
 
 ## TrueLayer Console setup
 
-1. Create an app in TrueLayer Console and enable **Data API v3**.
+1. Create an app and enable **Data API v3**.
 2. Copy the sandbox `Client ID` and `Client Secret`. Use production values only after reviewing fees.
-3. Add this return URI to the app's allowlist:
+3. Allowlist this return URI:
 
    ```text
    http://localhost:5173/?subradar_return=1
    ```
 
-4. Optional: add a public HTTPS webhook URI that forwards to the local connector, for example:
-
-   ```text
-   https://your-tunnel.example/webhook/truelayer
-   ```
-
-   The path must match `SUBRADAR_WEBHOOK_PATH` (default `/webhook/truelayer`). A tunnel is optional: **Fetch recent charges** works without one.
-5. In Console, configure the Data consent text so it names SubRadar honestly as a read-only subscription tracker.
-
----
+4. Optional: add a public HTTPS webhook URI that forwards to the local connector, for example `https://your-tunnel.example/webhook/truelayer`. The path must match `SUBRADAR_WEBHOOK_PATH` (default `/webhook/truelayer`). A tunnel is optional — **Fetch latest** works without one.
+5. In Console, write consent text that names SubRadar honestly as a read-only subscription tracker.
 
 ## Run it
 
-From the project folder, set the environment in PowerShell:
+In PowerShell, from the project folder:
 
 ```powershell
 $env:SUBRADAR_TL_MODE='sandbox'
@@ -63,23 +54,21 @@ $env:SUBRADAR_TL_CLIENT_SECRET='your-sandbox-client-secret'
 $env:SUBRADAR_RETURN_URI='http://localhost:5173/?subradar_return=1'
 ```
 
-In one terminal:
+Terminal one:
 
 ```powershell
 npm start
 # http://localhost:5173
 ```
 
-In another terminal, with the same environment variables:
+Terminal two, with the same environment variables:
 
 ```powershell
 npm run connector
 # http://127.0.0.1:5174
 ```
 
-Then open the **Lloyds** tab in SubRadar, enter your name and email, and click **Connect Lloyds**. Choose Lloyds on the secure page, sign in there, and return to the app. After that, just open the Lloyds tab — it checks for fresh spending automatically (at most once every six hours).
-
----
+Never paste the client secret into chat or commit it.
 
 ## Environment variables
 
@@ -90,26 +79,23 @@ Then open the **Lloyds** tab in SubRadar, enter your name and email, and click *
 | `SUBRADAR_TL_CLIENT_SECRET` | — | TrueLayer app client secret. Never sent to the browser. |
 | `SUBRADAR_TL_USER_ID` | generated | Optional stable TrueLayer user ID. |
 | `SUBRADAR_RETURN_URI` | `http://localhost:5173/?subradar_return=1` | Must be allowlisted in Console. |
+| `SUBRADAR_DATA_ACCESS_TYPE` | `recurring` | `recurring` or `one_time`. |
 | `SUBRADAR_WEBHOOK_PATH` | `/webhook/truelayer` | Local path that receives signed TrueLayer webhooks. |
-| `SUBRADAR_APP_ORIGINS` | localhost/127.0.0.1:5173 plus the hosted demo | Browser origins allowed to call the connector. |
+| `SUBRADAR_APP_ORIGINS` | localhost and 127.0.0.1:5173 | Browser origins allowed to call the connector. |
 | `SUBRADAR_USER_IP` | — | Optional `Tl-User-IP` header to reduce UK bank rate limits. |
 | `SUBRADAR_CONNECTOR_PORT` | `5174` | Local bind port. Binds only to `127.0.0.1`. |
-| `SUBRADAR_CONNECTOR_STATE` | `connector/data/state.json` | Local queue file. Gitignored. |
-| `SUBRADAR_LIVE_LOOKBACK_DAYS` | `90` | Date range for manual transaction requests. |
+| `SUBRADAR_CONNECTOR_STATE` | `connector/data/state.json` | Local queue file. Gitignored, mode 600. |
+| `SUBRADAR_LIVE_LOOKBACK_DAYS` | `90` | Date range for transaction requests. |
 | `SUBRADAR_LIVE_MAX_PAGES` | `1` | Maximum transaction pages to follow. More pages means more bank calls. |
-| `SUBRADAR_REFRESH_COOLDOWN_MS` | `60000` | Minimum gap between manual refreshes. |
+| `SUBRADAR_REFRESH_COOLDOWN_MS` | `60000` | Minimum gap between refreshes. |
 | `SUBRADAR_POLL_DELAY_MS` | `4000` | Poll interval for async requests. |
 | `SUBRADAR_POLL_LIMIT` | `12` | Maximum polls before marking a request failed. |
 | `SUBRADAR_EVENT_LIMIT` | `500` | Maximum queued charges kept locally. |
 | `SUBRADAR_TEST_JWKS_URL` | — | Test-only extra JWKS URL. Do not use in production. |
 
-Never commit real credentials or a real `state.json`. Both are ignored by Git.
-
----
-
 ## Webhook security
 
-TrueLayer webhooks are accepted only if the **raw body**, request path, headers and `Tl-Signature` pass ES512 verification using TrueLayer's published JWKS. The connector:
+TrueLayer webhooks are accepted only if the **raw body**, request path, headers and `Tl-Signature` pass ES512 verification using TrueLayer’s published JWKS. The connector:
 
 - checks the `jku` is an exact allowed TrueLayer URL;
 - refetches JWKS once before rejecting a bad signature;
@@ -118,20 +104,15 @@ TrueLayer webhooks are accepted only if the **raw body**, request path, headers 
 - requires a local session token for every browser API call;
 - rejects non-local `Host` headers and unknown browser origins.
 
-There is no shared webhook secret to leak.
+There is no shared webhook secret to leak. Webhooks are optional anyway.
 
----
+## Limits to accept
 
-## Limitations you should accept
-
-- There is no generic “new debit happened” push from TrueLayer. Webhooks signal that a **transactions request** finished. Near-instant detection needs a scheduler that creates requests; this app deliberately does not run one unattended.
-- Manual refresh fetches the first page of up to 500 settled transactions by default. Increase `SUBRADAR_LIVE_MAX_PAGES` only if you accept more bank calls.
-- Some banks apply regulatory limits (often a handful of unattended calls per day). The refresh cooldown and manual-only design keep this small.
-- Pending transactions may be returned outside the requested date range. Both pending and settled debits are normalised; the raw status is kept in the queue.
-- The local queue contains minimal charge metadata. Protect your device and use the app lock after import.
-- The hosted GitHub Pages demo cannot fetch a connector that is not running on the same machine.
-
----
+- No generic “new transaction” push exists here. Webhooks only signal that a **transactions request** finished.
+- A refresh fetches the first page of up to 500 settled transactions by default. Increase `SUBRADAR_LIVE_MAX_PAGES` only if you accept more bank calls.
+- Some banks apply regulatory limits on unattended calls. The cooldown and 30-minute page check keep this small.
+- Pending transactions may be returned outside the requested date range. Both pending and settled debits are normalised.
+- The connector cannot run from GitHub Pages. A public HTTPS page also cannot call an HTTP local address.
 
 ## Test without real bank data
 
@@ -140,6 +121,4 @@ npm test
 npm run test:webhook
 ```
 
-`test:webhook` generates a throwaway ES512 key, starts a local JWKS endpoint, signs a mock TrueLayer webhook, verifies it, and queues one fictional £10.99 charge. No credentials, network bank call or real data is involved.
-
-To inspect a live run safely, start in sandbox first. Mock-bank charges are fictional.
+`test:webhook` generates a throwaway ES512 key, starts a local JWKS endpoint, signs a mock TrueLayer webhook, verifies it, and queues one fictional £10.99 charge. No credentials, bank call or real data is involved.

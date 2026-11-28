@@ -1,7 +1,7 @@
 {
-  "name": "SubRadar — private subscription radar",
+  "name": "SubRadar — Lloyds alerts, simply",
   "short_name": "SubRadar",
-  "description": "Find recurring charges, predict renewals, keep your subscription data on your device.",
+  "description": "Connect Lloyds once. SubRadar reads outgoing payments and sends simple, read-only alerts.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
