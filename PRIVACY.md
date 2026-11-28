@@ -1,12 +1,10 @@
 # Privacy and risk model
 
-## The short version
+**CSV mode:** everything happens in your browser. No API call contains your financial data, there is no account, and there is no server that could be breached. The only network requests are for fonts and the static files that make up the app itself.
 
-**CSV mode:** everything happens in your browser. There is no API call with your financial data in it, no account, and no server that could be breached. The only network requests are for fonts and the static files that make up the app itself.
+**Optional Lloyds link:** a local connector can ask TrueLayer for account and transaction data with read-only scopes. It runs only on your machine, never sees your bank password, and holds a small queue until you add transactions in the browser. TrueLayer and your bank necessarily see the authorised request. Production fees and provider terms may apply.
 
-**Optional Lloyds link:** a separate local connector can ask TrueLayer for account and transaction data with read-only scopes. It runs only on your machine, never sees your bank password, and holds a small local queue until you add transactions in the browser. TrueLayer and your bank necessarily see the authorised request. Production fees and provider terms may apply.
-
-## Data inventory
+## What lives where
 
 | Data | Where it lives | Leaves the device? |
 | --- | --- | --- |
@@ -26,7 +24,7 @@ The Lloyds link is off unless you start the connector and authorise a connection
 In CSV mode there are no credentials at all. In live mode TrueLayer handles bank sign-in, SubRadar never sees bank credentials, and the TrueLayer client secret stays in the local connector environment rather than the browser.
 
 **2. Unwanted payment or cancellation.**
-Mitigated by having no payment or cancellation scope. The app only reads CSV rows you chose to export, or read-only account/transaction data you explicitly authorised.
+The app has no payment or cancellation scope. It only reads CSV rows you chose to export, or read-only account/transaction data you explicitly authorised.
 
 **3. Remote breach of a backend.**
 There is no cloud backend or database. The repository is static files on GitHub Pages. The optional connector binds to `127.0.0.1`, checks the Host header and browser origin, uses a per-process local token, and verifies signed webhooks before trusting them.
@@ -38,13 +36,13 @@ Partially mitigated by the optional lock. The lock uses PBKDF2-HMAC-SHA256 (150,
 Mitigated by storing only official merchant domains, never a generated or user-supplied cancellation URL.
 
 **6. False confidence.**
-Mitigated in the interface: every suspect shows a confidence score, the copy calls the app a radar rather than a guarantee, and the setup steps tell you to still check your statement.
+The interface shows a confidence score on every suspect, calls the app a radar rather than a guarantee, and tells you to check your statement too.
 
 **7. Vendor lock-in or cost.**
 The core app uses free standards and free hosting. Sandbox bank links are free; production TrueLayer/provider fees may apply. Nothing is paid for automatically by the app.
 
 **8. Over-sharing through a live bank link.**
-Mitigated by requesting only `accounts` and `transactions` — not `info`, `balance`, `payments` or cancellation permissions — and by keeping the connector local and opt-in. Revoke consent in your bank app when you no longer need it.
+I request only `accounts` and `transactions` — not `info`, `balance`, `payments` or cancellation permissions — and keep the connector local and opt-in. Revoke consent in your bank app when you no longer need it.
 
 ## Limits you should accept
 

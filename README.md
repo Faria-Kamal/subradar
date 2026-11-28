@@ -1,41 +1,43 @@
 # SubRadar
 
-**A private subscription radar.** It finds recurring charges in a bank CSV or an optional local Lloyds link, flags the ones you forgot, predicts the next renewal, and exports calendar reminders.
+A private subscription radar I built for myself.
 
-The core app is a **local-first installable web app (PWA)**. There is no backend, no account and no paid API. CSV data never leaves the device it is opened on.
+It reads a bank statement CSV, or a local Lloyds link when I set one up, finds recurring charges, flags the ones I forgot, predicts the next payment, and exports calendar reminders.
 
-An **optional local Lloyds link** can fetch recent debits without a CSV file. It runs only on your machine, requests read-only account and transaction scopes, and is off by default. See [CONNECTOR.md](./CONNECTOR.md).
+The core app is a local-first installable web app (PWA). There is no backend, no account and no paid API. CSV data never leaves the device it is opened on.
 
-> This is built for one person (me). It is a radar, not an accountant, and it never moves money or cancels anything.
+The optional local Lloyds link fetches recent debits without a CSV file. It runs only on my machine, requests read-only account and transaction scopes, and is off by default. See [CONNECTOR.md](./CONNECTOR.md).
+
+This is a personal tool, not a product or a service. It never moves money and never cancels anything.
 
 ![SubRadar overview with demo data](docs/screenshot.jpeg)
 
 ---
 
-## What it actually does
+## What it does
 
 - Imports a bank statement exported as **CSV** (comma, semicolon, tab or pipe separated).
-- Optionally fetches recent Lloyds debits through a **local read-only bank link** — no manual file needed.
+- Optionally fetches recent Lloyds debits through a **local read-only link** — no manual file needed.
 - Parses `Date`, `Description` and `Amount` (or a separate `Debit` column), including `£`, `₹`, `Tk` and `$` formatting.
 - Groups charges by **normalised merchant + amount**, then detects weekly, monthly, quarterly and yearly cadence.
 - Spots **trial conversions** — a tiny first charge followed by the real price.
-- Cross-checks detected patterns against subscriptions you confirmed, so "known" charges drop off the suspect list.
-- Calculates a **confidence score** and lets you confirm or dismiss each suspect.
+- Cross-checks detected patterns against subscriptions I confirmed, so known charges drop off the suspect list.
+- Shows a **confidence score** and lets me confirm or dismiss each suspect.
 - Predicts the **next charge date**, including short-month clamping (31 Jan + 1 month = 28 Feb).
 - Exports an **`.ics` calendar file** with reminders 7, 3 and 1 day before each renewal.
-- Can fire a **browser notification** when a newly added charge matches a confirmed subscription.
+- Fires a **browser notification** when a newly added charge matches a confirmed subscription.
 - Offers an optional **encrypted lock** (AES-GCM, PBKDF2 150k iterations), JSON backup/restore and a one-click wipe.
 
-## What it deliberately does not do
+## What I left out on purpose
 
-| Not included | Why |
+| Left out | Why |
 | --- | --- |
-| No bank connection in CSV mode | Removes token theft, payment permission and regulatory risk. |
-| No cloud server or database | CSV data stays local; nothing central to breach or pay for. |
-| Optional local Lloyds link | Read-only scopes only; credentials stay in your local link setup. |
-| No auto-cancellation | No accidental cancellation, no terms-of-service problems. |
-| No analytics or third-party scripts | No silent data leak. |
-| No guarantee of completeness | It only knows what you import. The UI says so. |
+| Bank login in CSV mode | It would add token-theft and payment-permission risk for no benefit to a CSV tool. |
+| Cloud server or database | CSV data stays local; there is nothing central to breach or pay for. |
+| Real-time push for every purchase | The bank's own alerts are better for that. SubRadar checks when I open the app or press Fetch latest. |
+| Auto-cancellation | No accidental cancellation, no terms-of-service problems. |
+| Analytics or third-party scripts | No silent data leak. |
+| Completeness guarantee | It only knows what I import or connect. The UI says so. |
 
 See [PRIVACY.md](./PRIVACY.md) for the full risk model.
 
@@ -86,21 +88,21 @@ To deploy a fork of your own, create a public repo, push this folder to `main`, 
 
 ---
 
-## Risk mitigation summary
+## Risks I thought about
 
-| Risk | Control in this build |
+| Risk | How I handled it |
 | --- | --- |
-| Money lost through the app | No payment scope, no credentials, no cancellation. Impossible by design. |
-| Stolen bank data | CSV mode fetches nothing. The optional live link uses read-only scopes and local storage. |
-| Device data read by others | Optional passphrase lock with AES-GCM; no notification previews of amounts. |
+| Money lost through the app | No payment scope, no credentials, no cancellation. It cannot move money. |
+| Stolen bank data | CSV mode fetches nothing. The optional Lloyds link uses read-only scopes and local storage. |
+| Someone reading the data on this device | Optional passphrase lock with AES-GCM; no notification previews of amounts. |
 | Phishing via fake cancel links | Only official merchant domains are stored; no generated cancel links. |
-| Missed charges from over-reliance | Confidence scores, "advisory" copy, and a reminder to check your statement. |
-| Vendor cost | Core app is zero. Sandbox is free; production TrueLayer/provider fees may apply if you enable the live link. |
+| Trusting the radar too much | Confidence scores, advisory copy, and a reminder to check the statement too. |
+| Cost | Core app is zero. Sandbox is free; production TrueLayer/provider fees may apply if I enable the live link. |
 | Regulatory exposure | Personal use only; no account aggregation service offered to others. |
 
 ---
 
-## Suggested next steps (not built yet)
+## Ideas I haven't built
 
 - PDF statement parsing with an on-device parser.
 - Better merchant aliases learned from user confirmations.
@@ -111,4 +113,4 @@ To deploy a fork of your own, create a public repo, push this folder to `main`, 
 
 Plain HTML, CSS and ES modules. No framework, no bundler. The detection engine is a pure module (`assets/js/detect.js`) so it can be unit-tested with Node's built-in test runner. The service worker caches the shell for offline use.
 
-Cool-paper palette and typography match the owner's existing portfolio (Newsreader + IBM Plex Sans).
+The paper-and-ink palette and Newsreader + IBM Plex Sans typography match the rest of my portfolio.
